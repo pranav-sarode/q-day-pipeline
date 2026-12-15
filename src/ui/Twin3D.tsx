@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BRANCH, NODES, type HopRun } from '../engine/network';
 import type { NetState } from './Map';
 import { SimBadge, pct } from './kit';
@@ -40,6 +41,8 @@ export function Twin3D({ net, runs, branch }: { net: NetState; runs: HopRun[]; b
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.touchAction = 'none';
     el.appendChild(renderer.domElement);
@@ -51,7 +54,11 @@ export function Twin3D({ net, runs, branch }: { net: NetState; runs: HopRun[]; b
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.Fog(0x07080d, 90, 190);
-    scene.add(new THREE.AmbientLight(0x8b7cff, 0.7));
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex;
+    scene.environmentIntensity = 0.45;
+    scene.add(new THREE.HemisphereLight(0xdfe5f2, 0x2a2016, 0.6));
     const sun = new THREE.DirectionalLight(0xfff1d6, 1.8);
     sun.position.set(-30, 60, 40);
     scene.add(sun);
@@ -71,7 +78,7 @@ export function Twin3D({ net, runs, branch }: { net: NetState; runs: HopRun[]; b
     const ground = new THREE.PlaneGeometry(SPAN + 40, 46, 80, 20);
     const colours: number[] = [];
     const pos = ground.attributes.position;
-    const sand = new THREE.Color(0x3a2c1a), coast = new THREE.Color(0x14302c), sea = new THREE.Color(0x0b2240);
+    const sand = new THREE.Color(0x6b5034), coast = new THREE.Color(0x34463a), sea = new THREE.Color(0x0e2a4a);
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
       const t = Math.min(1, Math.max(0, (x + SPAN / 2) / SPAN));
@@ -95,7 +102,7 @@ export function Twin3D({ net, runs, branch }: { net: NetState; runs: HopRun[]; b
       return new THREE.Vector3(x, 0.4, zOf(x));
     });
     const pipeCurve = new THREE.CatmullRomCurve3(pts);
-    const pipe = new THREE.Mesh(new THREE.TubeGeometry(pipeCurve, 240, 0.55, 12, false), new THREE.MeshStandardMaterial({ color: 0xffa15c, emissive: 0xff7a2f, emissiveIntensity: 0.55, roughness: 0.4 }));
+    const pipe = new THREE.Mesh(new THREE.TubeGeometry(pipeCurve, 240, 0.55, 12, false), new THREE.MeshStandardMaterial({ color: 0xc3c8d1, metalness: 0.8, roughness: 0.3, emissive: 0xff7a2f, emissiveIntensity: 0.1 }));
     scene.add(pipe);
 
     const label = (text: string, p: THREE.Vector3, cls: string) => {
@@ -116,15 +123,15 @@ export function Twin3D({ net, runs, branch }: { net: NetState; runs: HopRun[]; b
       const p = nodeAt(n.km);
       const colour = n.kind === 'control' ? 0x8b7cff : n.kind === 'pump' ? 0x5ee7f2 : n.kind === 'terminal' ? 0xf5c26b : 0xa7aecb;
       const h = n.kind === 'trusted' ? 2.2 : 4.2;
-      const b = new THREE.Mesh(new THREE.BoxGeometry(3, h, 3), new THREE.MeshStandardMaterial({ color: 0x1b2136, emissive: colour, emissiveIntensity: 0.18, roughness: 0.6 }));
+      const b = new THREE.Mesh(new THREE.BoxGeometry(3, h, 3), new THREE.MeshStandardMaterial({ color: 0x8a8d93, emissive: colour, emissiveIntensity: 0.05, roughness: 0.9 }));
       b.position.set(p.x, h / 2 - 0.5, p.z - 4);
       scene.add(b);
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 3.2), new THREE.MeshStandardMaterial({ color: colour, emissive: colour, emissiveIntensity: 0.6 }));
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 3.2), new THREE.MeshStandardMaterial({ color: colour, emissive: colour, emissiveIntensity: 0.22, roughness: 0.5 }));
       roof.position.set(p.x, h - 0.4, p.z - 4);
       scene.add(roof);
       if (n.kind !== 'trusted') {
         for (const dx of [-2.6, 2.6]) {
-          const tank = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 2.4, 20), new THREE.MeshStandardMaterial({ color: 0x2a3150, roughness: 0.5, metalness: 0.3 }));
+          const tank = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 2.4, 20), new THREE.MeshStandardMaterial({ color: 0xd9dce2, roughness: 0.35, metalness: 0.6 }));
           tank.position.set(p.x + dx, 0.7, p.z - 8);
           scene.add(tank);
         }
@@ -132,7 +139,7 @@ export function Twin3D({ net, runs, branch }: { net: NetState; runs: HopRun[]; b
       const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 4, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0x5ee3a1, transparent: true, opacity: 0.15, side: THREE.DoubleSide }));
       shell.position.set(p.x + 2.4, 1.5, p.z - 1.8);
       scene.add(shell);
-      const fill = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1, 12), new THREE.MeshStandardMaterial({ color: 0x5ee3a1, emissive: 0x5ee3a1, emissiveIntensity: 0.8 }));
+      const fill = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1, 12), new THREE.MeshStandardMaterial({ color: 0x5ee3a1, emissive: 0x5ee3a1, emissiveIntensity: 0.4 }));
       fill.position.set(p.x + 2.4, -0.5, p.z - 1.8);
       scene.add(fill);
       pools[n.id] = fill;
@@ -165,7 +172,7 @@ export function Twin3D({ net, runs, branch }: { net: NetState; runs: HopRun[]; b
       }
       const mid = from.clone().lerp(to, 0.5);
       if (hop.protocol === 'E91') {
-        const hut = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), new THREE.MeshStandardMaterial({ color: 0x8b7cff, emissive: 0x8b7cff, emissiveIntensity: 0.7 }));
+        const hut = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), new THREE.MeshStandardMaterial({ color: 0x8b7cff, emissive: 0x8b7cff, emissiveIntensity: 0.3, roughness: 0.4 }));
         hut.position.copy(mid).add(new THREE.Vector3(0, -0.4, 0));
         scene.add(hut);
       }
@@ -179,7 +186,7 @@ export function Twin3D({ net, runs, branch }: { net: NetState; runs: HopRun[]; b
 
     // Eve: a red beacon that moves to the tapped span.
     const eve = new THREE.Group();
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.4, 16), new THREE.MeshStandardMaterial({ color: 0xff6b6b, emissive: 0xff6b6b, emissiveIntensity: 0.9 }));
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.4, 16), new THREE.MeshStandardMaterial({ color: 0xff6b6b, emissive: 0xff6b6b, emissiveIntensity: 0.45 }));
     cone.rotation.x = Math.PI;
     cone.position.y = 3.6;
     eve.add(cone);
@@ -283,6 +290,8 @@ export function Twin3D({ net, runs, branch }: { net: NetState; runs: HopRun[]; b
         if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
         else mat?.dispose?.();
       });
+      envTex.dispose();
+      pmrem.dispose();
       renderer.dispose();
       renderer.domElement.remove();
       labels.domElement.remove();

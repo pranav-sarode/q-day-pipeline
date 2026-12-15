@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { C, createStage, glow, matte, glass, photon, polariser, polRotation, setColor } from './stage';
+import { C, bench, createStage, glass, glow, matte, photon, polariser, polRotation, post, setColor, spad } from './stage';
 
 /**
  * BB84 and B92 in 3D: Alice's polariser turns to each photon's polarisation, the photon flies down the fibre with its
@@ -40,12 +40,20 @@ export function PhotonScene({ events, mode, height = 'h-[380px]' }: { events: Ph
     const XA = -6, XE = 0, XB = 5, XS = 6.1, XD = 7.1;
 
     // Alice: laser, QRNG box, polariser.
-    const laser = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1, 1), matte(0x1b2136));
+    bench(scene, 17.5, 4.4, -0.4, 0);
+    const laser = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1, 1), matte(0x23262e, 0.45, 0.6));
     laser.position.set(XA - 1.4, 0, 0);
     scene.add(laser);
-    const qrng = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.8), glow(C.green, 0.5));
-    qrng.position.set(XA - 1.4, 0.85, 0);
+    post(scene, XA - 1.4, 0, -0.5);
+    const qrng = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.8), matte(0x1d2621, 0.5, 0.5));
+    qrng.position.set(XA - 1.4, 0.75, 0);
     scene.add(qrng);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), glow(C.green, 2.4));
+    led.position.set(XA - 1.4, 0.8, 0.42);
+    scene.add(led);
+    post(scene, XA, 0, -1.0);
+    post(scene, XB, 0, -1.0);
+    post(scene, XS, 0, -0.4);
     const pa = polariser(C.blue);
     pa.group.position.set(XA, 0, 0);
     scene.add(pa.group);
@@ -53,7 +61,7 @@ export function PhotonScene({ events, mode, height = 'h-[380px]' }: { events: Ph
     st.label('QRNG', new THREE.Vector3(XA - 1.4, 1.45, 0), 'text-pass');
 
     // Fibre.
-    const fibre = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, XB - XA, 12), new THREE.MeshStandardMaterial({ color: C.cyan, emissive: C.cyan, emissiveIntensity: 0.25, transparent: true, opacity: 0.35 }));
+    const fibre = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, XB - XA, 12), new THREE.MeshStandardMaterial({ color: 0xe9c42a, roughness: 0.55, transparent: true, opacity: 0.55 }));
     fibre.rotation.z = Math.PI / 2;
     fibre.position.set((XA + XB) / 2, 0, 0);
     scene.add(fibre);
@@ -71,6 +79,7 @@ export function PhotonScene({ events, mode, height = 'h-[380px]' }: { events: Ph
     pe.group.position.y = 1.25;
     pe.group.position.x = 0.5;
     eve.add(pe.group);
+    post(eve, 0, 0, -0.32);
     eve.position.x = XE;
     eve.visible = false;
     scene.add(eve);
@@ -84,10 +93,9 @@ export function PhotonScene({ events, mode, height = 'h-[380px]' }: { events: Ph
     pbs.position.set(XS, 0, 0);
     scene.add(pbs);
     const dets = [1, -1].map((s) => {
-      const d = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.5, 24), glow(C.grey, 0.15));
-      d.position.set(XD, s * 1.15, 0);
-      scene.add(d);
-      return d;
+      const at = new THREE.Vector3(XD + 0.3, s * 1.15, 0);
+      post(scene, XD + 0.3, 0.35, s * 1.15 - 0.28);
+      return spad(scene, at, new THREE.Vector3(-1, 0, 0));
     });
     st.label('Bob', new THREE.Vector3(XB + 0.6, -2.0, 0), 'text-bob');
     st.label(mode === 'b92' ? 'D0' : 'bit 0', new THREE.Vector3(XD + 0.7, 1.15, 0), 'text-text-2');

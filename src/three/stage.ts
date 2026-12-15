@@ -5,6 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 /**
  * One 3D stage for every lab: renderer with bloom (so photons glow), an orbit camera, crisp HTML labels, and a
@@ -15,6 +16,7 @@ export interface Stage {
   camera: THREE.PerspectiveCamera;
   controls: OrbitControls;
   still: boolean;
+  floor: THREE.Group;
   label: (text: string, at: THREE.Vector3, cls?: string, parent?: THREE.Object3D) => { el: HTMLDivElement; obj: CSS2DObject };
   onFrame: (fn: (t: number, dt: number) => void) => void;
   dispose: () => void;
@@ -32,7 +34,9 @@ export function createStage(host: HTMLElement, opts: { camera: [number, number, 
   renderer.setClearColor(0x07080d, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.style.display = 'block';
   renderer.domElement.style.touchAction = 'none';
   host.appendChild(renderer.domElement);
@@ -44,14 +48,33 @@ export function createStage(host: HTMLElement, opts: { camera: [number, number, 
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x07080d, 30, 80);
-  scene.add(new THREE.AmbientLight(0x8b7cff, 0.55));
-  const key = new THREE.DirectionalLight(0xffffff, 1.7);
-  key.position.set(6, 10, 8);
+  // Real-looking light: a studio environment for reflections, a sky/ground fill, one key light that casts shadows.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = envTex;
+  scene.environmentIntensity = 0.5;
+  scene.add(new THREE.HemisphereLight(0xdfe5f2, 0x17130f, 0.55));
+  const key = new THREE.DirectionalLight(0xfff3e2, 2.1);
+  key.position.set(6, 12, 7);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  Object.assign(key.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 45 });
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.02;
   scene.add(key);
-  const rim = new THREE.PointLight(0x5ee7f2, 30, 40);
-  rim.position.set(-8, 4, -6);
-  scene.add(rim);
-  const floor = new THREE.GridHelper(60, 60, 0x232a45, 0x131829);
+  const fill = new THREE.DirectionalLight(0x9fb4ff, 0.35);
+  fill.position.set(-8, 5, -6);
+  scene.add(fill);
+  const floor = new THREE.Group();
+  const slab = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ color: 0x0d1016, roughness: 0.9, metalness: 0.05 }));
+  slab.rotation.x = -Math.PI / 2;
+  slab.receiveShadow = true;
+  floor.add(slab);
+  const grid = new THREE.GridHelper(60, 60, 0x2a3150, 0x1a1f30);
+  grid.position.y = 0.004;
+  (grid.material as THREE.Material).transparent = true;
+  (grid.material as THREE.Material).opacity = 0.35;
+  floor.add(grid);
   floor.position.y = -2.2;
   scene.add(floor);
 
@@ -70,7 +93,8 @@ export function createStage(host: HTMLElement, opts: { camera: [number, number, 
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), opts.bloom ?? 0.85, 0.55, 0.12);
+  // Bloom only on what is actually light (photons, LEDs): high threshold, gentle strength.
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), Math.min(0.5, (opts.bloom ?? 0.85) * 0.45), 0.35, 0.8);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -96,6 +120,7 @@ export function createStage(host: HTMLElement, opts: { camera: [number, number, 
   const fns: ((t: number, dt: number) => void)[] = [];
   const start = performance.now();
   let last = start;
+  let shadowed = false;
   renderer.setAnimationLoop((now: number) => {
     if (!visible || document.hidden) {
       last = now;
@@ -104,6 +129,17 @@ export function createStage(host: HTMLElement, opts: { camera: [number, number, 
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     const t = (now - start) / 1000;
+    if (!shadowed) {
+      shadowed = true;
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh || m === slab) return;
+        const mat = m.material as THREE.Material;
+        if (mat.transparent || (mat as THREE.MeshBasicMaterial).isMeshBasicMaterial) return;
+        m.castShadow = true;
+        m.receiveShadow = true;
+      });
+    }
     for (const f of fns) f(t, dt);
     controls.update();
     composer.render();
@@ -115,6 +151,7 @@ export function createStage(host: HTMLElement, opts: { camera: [number, number, 
     camera,
     controls,
     still,
+    floor,
     label(text, at, cls = '', parent) {
       const el = document.createElement('div');
       el.className = `pointer-events-none whitespace-nowrap rounded bg-ink/75 px-1.5 py-0.5 font-mono text-[10px] text-text ${cls}`;
@@ -140,6 +177,8 @@ export function createStage(host: HTMLElement, opts: { camera: [number, number, 
         else mat?.dispose?.();
       });
       composer.dispose();
+      envTex.dispose();
+      pmrem.dispose();
       renderer.dispose();
       renderer.domElement.remove();
       labels.domElement.remove();
@@ -151,21 +190,28 @@ export function createStage(host: HTMLElement, opts: { camera: [number, number, 
 
 export const C = { cyan: 0x5ee7f2, violet: 0x8b7cff, amber: 0xf5c26b, green: 0x5ee3a1, red: 0xff6b6b, blue: 0x6ca8ff, steel: 0x2a3150, ink: 0x07080d, grey: 0x7c84a8 };
 
-export const glow = (color: number, intensity = 1.6) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: intensity, roughness: 0.3 });
+export const glow = (color: number, intensity = 1.6) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: intensity * 0.55, roughness: 0.35, metalness: 0.1 });
+/** Anodised aluminium and steel, as on a real optics bench. */
+export const anodised = () => new THREE.MeshStandardMaterial({ color: 0x1c1f26, metalness: 0.75, roughness: 0.38 });
+export const steel = () => new THREE.MeshStandardMaterial({ color: 0xc9ced8, metalness: 0.95, roughness: 0.22 });
 export const matte = (color: number, rough = 0.6, metal = 0.2) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
 export const glass = (color: number, opacity = 0.25) => new THREE.MeshPhysicalMaterial({ color, transparent: true, opacity, roughness: 0.05, metalness: 0, transmission: 0.6, thickness: 0.5 });
 
 /** A polariser: a ring with a bright bar across it showing its axis. Rotate `axis` (about x) to set the angle. */
 export function polariser(color: number, radius = 0.9) {
   const g = new THREE.Group();
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.06, 12, 48), glow(color, 0.9));
+  // A rotation mount: anodised ring, a thin colour band for whose it is, and the polarising film.
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.1, 16, 56), anodised());
   ring.rotation.y = Math.PI / 2;
   g.add(ring);
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(radius * 0.96, 48), new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.08, side: THREE.DoubleSide }));
+  const band = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.9, 0.025, 8, 56), glow(color, 0.8));
+  band.rotation.y = Math.PI / 2;
+  g.add(band);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(radius * 0.88, 48), new THREE.MeshPhysicalMaterial({ color: 0x9aa4bd, transparent: true, opacity: 0.28, roughness: 0.15, metalness: 0, side: THREE.DoubleSide }));
   disc.rotation.y = Math.PI / 2;
   g.add(disc);
   const axis = new THREE.Group();
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, radius * 1.9), glow(color, 1.4));
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, radius * 1.76), glow(color, 1.3));
   axis.add(bar);
   g.add(axis);
   return { group: g, axis };
@@ -197,4 +243,87 @@ export function setColor(m: THREE.Mesh, color: number) {
   const mat = m.material as THREE.MeshStandardMaterial;
   mat.color.setHex(color);
   mat.emissive.setHex(color);
+}
+
+/** An optical breadboard: a steel top with a grid of tapped holes on a dark body, standing on the floor. */
+export function bench(scene: THREE.Object3D, w: number, d: number, cx = 0, cz = 0, top = -1.6) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, top + 2.2 - 0.1, d), new THREE.MeshStandardMaterial({ color: 0x14161b, roughness: 0.7, metalness: 0.3 }));
+  body.position.set(cx, (top - 0.1 - 2.2) / 2, cz);
+  g.add(body);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d), new THREE.MeshStandardMaterial({ color: 0x5b616d, roughness: 0.42, metalness: 0.7 }));
+  plate.position.set(cx, top - 0.05, cz);
+  g.add(plate);
+  const nx = Math.floor(w / 0.5) - 1, nz = Math.floor(d / 0.5) - 1;
+  const holes = new THREE.InstancedMesh(new THREE.CircleGeometry(0.045, 10), new THREE.MeshBasicMaterial({ color: 0x0b0c0f }), nx * nz);
+  const m = new THREE.Matrix4();
+  const r = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
+  let k = 0;
+  for (let i = 0; i < nx; i++)
+    for (let j = 0; j < nz; j++) {
+      m.makeTranslation(cx - w / 2 + 0.5 + i * 0.5, top + 0.002, cz - d / 2 + 0.5 + j * 0.5).multiply(r);
+      holes.setMatrixAt(k++, m);
+    }
+  g.add(holes);
+  scene.add(g);
+  return g;
+}
+
+/** A steel post in a black post holder on a base clamp, from the bench top up to a component. */
+export function post(parent: THREE.Object3D, x: number, z: number, topY: number, benchTop = -1.6) {
+  const h = Math.max(0.05, topY - benchTop);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, h, 16), steel());
+  rod.position.set(x, benchTop + h / 2, z);
+  parent.add(rod);
+  const hh = Math.min(h * 0.55, 0.75);
+  const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, hh, 16), anodised());
+  holder.position.set(x, benchTop + hh / 2, z);
+  parent.add(holder);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.06, 0.32), anodised());
+  base.position.set(x, benchTop + 0.03, z);
+  parent.add(base);
+}
+
+/** A single-photon detector module: a black box with a lens window that flashes on a click. Returns the window. */
+export function spad(parent: THREE.Object3D, at: THREE.Vector3, facing: THREE.Vector3) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.55, 0.55), new THREE.MeshStandardMaterial({ color: 0x17191f, roughness: 0.5, metalness: 0.6 }));
+  g.add(body);
+  const win = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 24), glow(C.grey, 0.15));
+  win.rotation.z = Math.PI / 2;
+  win.position.x = -0.33;
+  g.add(win);
+  g.position.copy(at);
+  g.lookAt(at.clone().sub(facing));
+  g.rotateY(-Math.PI / 2);
+  parent.add(g);
+  return win;
+}
+
+/** A speckled canvas texture for soil, sand or concrete; `bands` adds horizontal strata. */
+export function grain(base: string, specks: string[], bands = false, repeat: [number, number] = [4, 2]) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d');
+  if (!x) return null;
+  x.fillStyle = base;
+  x.fillRect(0, 0, 256, 256);
+  if (bands)
+    for (let y = 0; y < 256; y += 18 + Math.floor(Math.random() * 22)) {
+      x.fillStyle = specks[Math.floor(Math.random() * specks.length)];
+      x.globalAlpha = 0.25;
+      x.fillRect(0, y, 256, 4 + Math.random() * 10);
+    }
+  for (let i = 0; i < 5000; i++) {
+    x.globalAlpha = 0.2 + Math.random() * 0.5;
+    x.fillStyle = specks[i % specks.length];
+    const r = Math.random() * 1.6 + 0.3;
+    x.fillRect(Math.random() * 256, Math.random() * 256, r, r);
+  }
+  x.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(...repeat);
+  return t;
 }

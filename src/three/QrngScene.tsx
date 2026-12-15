@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { C, createStage, glass, glow, matte } from './stage';
+import { C, bench, createStage, glass, glow, matte, post, spad } from './stage';
 
 /**
  * The QRNG in 3D: single photons hit a beam splitter and land in detector 0 or detector 1. Each click becomes a bit:
@@ -21,26 +21,25 @@ export function QrngScene({ bits, label }: { bits: Uint8Array; label: string }) 
       return;
     }
     const { scene } = st;
-    const src = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.9, 0.9), matte(0x1b2136));
+    bench(scene, 11, 8, -0.5, -0.6);
+    post(scene, -5, 0, -0.45);
+    post(scene, 0, 0, -0.5);
+    const src = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.9, 0.9), matte(0x23262e, 0.45, 0.6));
     src.position.set(-5, 0, 0);
     scene.add(src);
     st.label('single-photon source', new THREE.Vector3(-5, -0.9, 0), 'text-text-2');
     const bs = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), glass(0xbfe9ff, 0.4));
     scene.add(bs);
     const diag = new THREE.Mesh(new THREE.PlaneGeometry(1.38, 0.98), new THREE.MeshStandardMaterial({ color: C.cyan, emissive: C.cyan, emissiveIntensity: 0.5, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
-    diag.rotation.y = Math.PI / 2;
-    diag.rotation.x = Math.PI / 4;
+    diag.rotation.y = Math.PI / 4;
     scene.add(diag);
     st.label('50:50 beam splitter', new THREE.Vector3(0, -0.95, 0.6), 'text-cyan');
-    const d0 = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.6, 24), glow(C.grey, 0.2));
-    d0.rotation.z = Math.PI / 2;
-    d0.position.set(3.2, 0, 0);
-    scene.add(d0);
-    const d1 = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.6, 24), glow(C.grey, 0.2));
-    d1.position.set(0, 3.2, 0);
-    scene.add(d1);
-    st.label('D0 → bit 0', new THREE.Vector3(3.2, -0.8, 0), 'text-text-2');
-    st.label('D1 → bit 1', new THREE.Vector3(0.95, 3.2, 0), 'text-text-2');
+    post(scene, 3.5, 0.35, -0.28);
+    const d0 = spad(scene, new THREE.Vector3(3.5, 0, 0), new THREE.Vector3(-1, 0, 0));
+    post(scene, 0.35, -3.5, -0.28);
+    const d1 = spad(scene, new THREE.Vector3(0, 0, -3.5), new THREE.Vector3(0, 0, 1));
+    st.label('D0 \u2192 bit 0', new THREE.Vector3(3.5, 0.75, 0), 'text-text-2');
+    st.label('D1 \u2192 bit 1', new THREE.Vector3(0, 0.75, -3.5), 'text-text-2');
 
     // Two towers, one per bit value.
     const MAX = 48;
@@ -63,7 +62,6 @@ export function QrngScene({ bits, label }: { bits: Uint8Array; label: string }) 
     }
     scene.add(wall);
     st.label('first 256 bits', new THREE.Vector3(-4.4, 4.75, -3), 'text-text-3');
-    const caption = st.label('', new THREE.Vector3(1.6, 4.75, -3), 'text-pass text-[11px]');
 
     const ph = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 16), glow(0xffffff, 3));
     scene.add(ph);
@@ -90,7 +88,7 @@ export function QrngScene({ bits, label }: { bits: Uint8Array; label: string }) 
       set(b, l) {
         const changed = b.length !== bits.length || b.subarray(0, 64).join('') !== bits.subarray(0, 64).join('');
         bits = b;
-        caption.el.textContent = l;
+        void l;
         if (changed) reset();
       },
     };
@@ -111,7 +109,7 @@ export function QrngScene({ bits, label }: { bits: Uint8Array; label: string }) 
       if (u < 0.5) ph.position.set(THREE.MathUtils.lerp(-4.3, 0, u / 0.5), 0, 0);
       else if (u < 1) {
         const v = (u - 0.5) / 0.5;
-        ph.position.set(b ? 0 : 2.9 * v, b ? 2.9 * v : 0, 0);
+        ph.position.set(b ? 0 : 3.1 * v, 0, b ? -3.1 * v : 0);
       } else {
         if (b) {
           flash(d1, C.violet);
@@ -153,6 +151,7 @@ export function QrngScene({ bits, label }: { bits: Uint8Array; label: string }) 
   return (
     <div className="relative">
       <div ref={host} className="relative h-[380px] overflow-hidden rounded-xl border border-line bg-ink" role="img" aria-label="3D view: photons hit a beam splitter and land in detector 0 or 1; each click adds a bit to a tower and to the bit wall." />
+      <p className="absolute left-3 top-3 rounded bg-ink/75 px-2 py-1 font-mono text-[11px] text-pass">{label}</p>
       <p className="absolute bottom-2 left-3 text-[10px] text-text-3">Drag to orbit · towers fill with the lab&apos;s own bits, in order</p>
     </div>
   );

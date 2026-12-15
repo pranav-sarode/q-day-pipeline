@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { C, createStage, glow, photon, polariser, polRotation, setColor } from './stage';
+import { C, bench, createStage, glow, photon, polariser, polRotation, post, setColor, spad } from './stage';
 
 /**
  * E91 in 3D: a sealed hut mid-span emits entangled pairs, one photon to Alice and one to Bob, joined by a glowing
@@ -34,8 +34,13 @@ export function E91Scene({ events, S, alarm }: { events: PairEvent[]; S: number;
     const { scene } = st;
     const XA = -5, XB = 5, XE = 2.6;
 
-    const hut = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.8, 1.8), new THREE.MeshStandardMaterial({ color: C.violet, wireframe: true, transparent: true, opacity: 0.35 }));
+    bench(scene, 15.5, 4, 0, 0);
+    const hutGeo = new THREE.BoxGeometry(1.8, 1.8, 1.8);
+    const hut = new THREE.Mesh(hutGeo, new THREE.MeshPhysicalMaterial({ color: 0x8e98b4, transparent: true, opacity: 0.22, roughness: 0.15, metalness: 0.1 }));
     scene.add(hut);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(hutGeo), new THREE.LineBasicMaterial({ color: 0x4a5270 }));
+    scene.add(edges);
+    post(scene, 0, 0, -0.9);
     const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.45), glow(C.violet, 2.2));
     scene.add(crystal);
     st.label('sealed hut: entangled-pair source', new THREE.Vector3(0, -1.45, 0), 'text-quantum');
@@ -52,11 +57,12 @@ export function E91Scene({ events, S, alarm }: { events: PairEvent[]; S: number;
     scene.add(pb.group);
     st.label('Alice: 0°, 22.5° or 45°', new THREE.Vector3(XA - 0.4, -1.45, 0), 'text-alice');
     st.label('Bob: 22.5°, 45° or 67.5°', new THREE.Vector3(XB + 0.4, -1.45, 0), 'text-bob');
+    post(scene, XA, 0, -1.0);
+    post(scene, XB, 0, -1.0);
     const det = (x: number, y: number) => {
-      const d = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.4, 20), glow(C.grey, 0.15));
-      d.position.set(x, y, 0);
-      scene.add(d);
-      return d;
+      const xx = x + (x < 0 ? -0.3 : 0.3);
+      post(scene, xx, 0.35, y - 0.28);
+      return spad(scene, new THREE.Vector3(xx, y, 0), new THREE.Vector3(x < 0 ? 1 : -1, 0, 0));
     };
     const dA = [det(XA - 1.2, 0.8), det(XA - 1.2, -0.8)];
     const dB = [det(XB + 1.2, 0.8), det(XB + 1.2, -0.8)];
