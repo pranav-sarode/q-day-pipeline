@@ -116,7 +116,7 @@ export function BeAlice() {
   const res = useMemo(() => {
     const bytes = [...word.slice(0, 8)].map((c) => c.charCodeAt(0) & 0x7f);
     const msg = bytes.flatMap((b) => [...b.toString(2).padStart(8, '0')].map(Number));
-    let r = runBB84({ ...BB84_DEFAULTS, n: Math.max(600, msg.length * 7), seed: rnd(), channel: { noise: 0.01, drift: 0 }, eve: { fraction: eve ? 1 : 0, strategy: 'random' } }, true);
+    let r = runBB84({ ...BB84_DEFAULTS, n: Math.max(600, msg.length * 7), seed: rnd(), channel: { noise: 0, drift: 0 }, eve: { fraction: eve ? 1 : 0, strategy: 'random' } }, true);
     if (r.aliceKey.length < msg.length) r = runBB84({ ...r.config, n: msg.length * 12 }, true);
     const cipher = msg.map((b, i) => b ^ r.aliceKey[i]);
     const plain = cipher.map((b, i) => b ^ r.bobKey[i]);
@@ -163,7 +163,7 @@ export function BeAlice() {
       <p className="mt-3 text-sm text-text-2">
         {res.r.abort
           ? `With Eve on, the QBER is ${pct(res.r.qber, 1)}: Alice and Bob would abort before using this key. Sent anyway, Eve's errors garble the command.`
-          : 'Clean line: the keys match, so the one-time pad decrypts perfectly. Shown without error correction, so you can see raw errors.'}
+          : 'No Eve and, in this mission, no channel noise: the two keys match exactly, so the one-time pad decrypts perfectly. Real links add error correction for noise; it is left out here so Eve’s errors stay visible.'}
       </p>
     </Card>
   );
