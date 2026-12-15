@@ -8,9 +8,11 @@ import { Twin3D } from './ui/Twin3D';
 import { TrenchScene } from './three/TrenchScene';
 import { SimBadge } from './ui/kit';
 import { NistBadge, QiskitPanel } from './ui/Qiskit';
+import { Journey } from './ui/Journey';
 
 const PAGES = [
   { id: 'home', label: 'Overview', blurb: 'The problem, the four layers, and where to start.' },
+  { id: 'journey', label: 'Journey', blurb: 'Break the pipeline on Q-Day, then defend it: five steps, about two minutes.' },
   { id: 'twin', label: 'Twin', blurb: 'The whole line in 3D and 2D: tap a span, hack a node, watch the keys.' },
   { id: 'trench', label: 'Trench', blurb: 'A cutaway of the buried line: pipe, heat tube, the fibre that carries the keys.' },
   { id: 'console', label: 'Console', blurb: 'Send sealed commands to the line; tamper with, replay and forge them.' },
@@ -105,6 +107,14 @@ export default function App() {
               commands. Q-Day Pipeline is a digital twin that designs, attacks and stress-tests a quantum-safe control network for the line, before anyone touches the
               real one.
             </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <a href="#journey" className="rounded-full border border-amber/60 bg-amber/15 px-5 py-3 font-display text-xl tracking-tight text-text transition-colors hover:bg-amber/25">
+                Start the journey: break it, then defend it →
+              </a>
+              <a href="#twin" className="hud rounded-full border border-line px-4 py-2.5 text-text-2 hover:text-text">
+                Or open the twin
+              </a>
+            </div>
             <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 ['Quantum layer', 'BB84 on the backbone, E91 on the unmanned desert span, B92 on a branch line, a QRNG behind every basis choice.'],
@@ -146,6 +156,9 @@ export default function App() {
         </div>
 
         <div className="pt-8">
+          <div className={show('journey')}>
+            <Journey pump={pump} />
+          </div>
           <div className={show('twin')}>
             <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
               <Twin3D net={net} runs={runs} branch={branch} pump={pump} />
