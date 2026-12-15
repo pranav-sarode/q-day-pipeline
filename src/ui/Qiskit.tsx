@@ -18,7 +18,7 @@ export function NistBadge() {
       <p className="mt-1 text-sm text-text-2">
         Three NIST SP 800-22 tests (frequency, block frequency, runs), two NIST SP 800-90B health tests and a pair test, on the first 20,000 of{' '}
         {QISKIT.qrng.bits_total.toLocaleString('en')} bits from H on three qubits, a CCNOT (Toffoli), measure all three, run on {QISKIT.tool.split(',')[1]?.trim() ?? 'Qiskit Aer'}.
-        Simulator output, not quantum hardware. The full 15-test SP 800-22 suite is not run here.
+        Simulator output, not quantum hardware.
       </p>
     </div>
   );
