@@ -15,7 +15,9 @@ export function SimBadge() {
 
 export function Panel({ id, kicker, title, tone = 'text-cyan', children, aside }: { id?: string; kicker: string; title: ReactNode; tone?: string; children: ReactNode; aside?: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-24 rounded-2xl border border-line bg-surface/80 p-5 shadow-[0_30px_80px_-50px_rgb(139_124_255/0.5)] sm:p-7">
+    <section id={id} className="relative scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-gradient-to-b from-surface/95 to-surface/70 p-5 shadow-[0_30px_80px_-50px_rgb(139_124_255/0.55)] transition-shadow duration-500 hover:shadow-[0_40px_100px_-50px_rgb(139_124_255/0.75)] sm:p-7">
+      <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-quantum/70 to-transparent" aria-hidden="true" />
+      <div className="pointer-events-none absolute -right-24 -top-24 h-56 w-56 rounded-full bg-quantum/10 blur-3xl" aria-hidden="true" />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className={`hud ${tone}`}>{kicker}</p>

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { CountUp, ICONS, PhotonField, type Toast, Toasts, TryThis } from './ui/Chrome';
 import { type PumpStatus, RelayLab, ScadaConsole, type Requested, useKeys, useRuns } from './ui/Console';
 import { BB84Lab, B92Lab, E91Lab, QrngLab, StudyLab } from './ui/Labs';
 import { DriftLab } from './ui/DriftLab';
@@ -9,6 +10,7 @@ import { TrenchScene } from './three/TrenchScene';
 import { SimBadge } from './ui/kit';
 import { NistBadge, QiskitPanel } from './ui/Qiskit';
 import { Journey } from './ui/Journey';
+import { PlayLab } from './ui/Games';
 import { type Identity, QpufLab } from './ui/Qpuf';
 
 const PAGES = [
@@ -18,6 +20,7 @@ const PAGES = [
   { id: 'trench', label: 'Trench', blurb: 'A cutaway of the buried line: pipe, heat tube, the fibre that carries the keys.' },
   { id: 'console', label: 'Console', blurb: 'Send sealed commands to the line; tamper with, replay and forge them.' },
   { id: 'lab-bb84', label: 'BB84', blurb: 'Photon by photon: bases, sifting, errors and the key.' },
+  { id: 'play', label: 'Play', blurb: 'Three BB84 games: measure a photon, call abort or accept, and try to be Eve.' },
   { id: 'lab-eve', label: 'Eve & QBER', blurb: 'Noise against eavesdropping, 100 seeded runs per point.' },
   { id: 'lab-drift', label: 'Desert drift', blurb: 'Real Barmer temperatures drive polarisation drift.' },
   { id: 'lab-b92', label: 'B92', blurb: 'Two states on the branch line and conclusive clicks.' },
@@ -60,7 +63,46 @@ export default function App() {
   }, [page]);
 
   const index = PAGES.findIndex((p) => p.id === page);
-  const show = (id: PageId) => (page === id ? '' : 'hidden');
+  const show = (id: PageId) => (page === id ? 'page-enter' : 'hidden');
+
+  // Keyboard: left and right arrows move between pages.
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || el.isContentEditable) return;
+      const i = PAGES.findIndex((p) => p.id === pageOf(window.location.hash));
+      if (e.key === 'ArrowRight' && i < PAGES.length - 1) window.location.hash = PAGES[i + 1].id;
+      if (e.key === 'ArrowLeft' && i > 0) window.location.hash = PAGES[i - 1].id;
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
+
+  // Toasts for the moments that matter, wherever you are on the site.
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const tid = useRef(0);
+  const toast = (t: Omit<Toast, 'id'>) => {
+    const id = ++tid.current;
+    setToasts((x) => [...x.slice(-2), { ...t, id }]);
+    window.setTimeout(() => setToasts((x) => x.filter((y) => y.id !== id)), 5200);
+  };
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) return;
+    if (pump !== 'OK') toast({ tone: pump === 'FAULT' ? 'red' : 'amber', text: `N4 Viramgam pump ${pump} (real test-rig data, replayed).`, href: '#console' });
+  }, [pump]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (identity === 'rejected') toast({ tone: 'red', text: 'Impostor at N4: QPUF fingerprint mismatch. Commands to N4 are blocked.', href: '#twin' });
+    if (identity === 'verified') toast({ tone: 'green', text: 'N4 controller verified by its QPUF fingerprint.' });
+  }, [identity]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (first.current) return;
+    const r = runs.find((x) => x.hop.id === net.eveHop);
+    if (net.eveHop && r) toast({ tone: 'red', text: `Eve on span ${net.eveHop}: ${r.hop.protocol === 'E91' ? 'Bell test fails' : `QBER ${(r.qber * 100).toFixed(1)}%`}${r.abort ? ', the span aborts and keys fall back to ML-KEM' : ''}.`, href: '#twin' });
+  }, [net.eveHop]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    first.current = false;
+  }, []);
 
   return (
     <div className="min-h-dvh">
@@ -75,10 +117,15 @@ export default function App() {
                 key={p.id}
                 data-tab={p.id}
                 href={`#${p.id}`}
+                title={p.label}
                 aria-current={page === p.id ? 'page' : undefined}
-                className={`hud shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 transition-colors ${page === p.id ? 'bg-quantum/15 text-text ring-1 ring-quantum/50' : 'text-text-3 hover:text-text'}`}
+                className={`hud flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 transition-all duration-300 ${page === p.id ? 'bg-quantum/15 text-text ring-1 ring-quantum/50 shadow-[0_0_20px_-6px_rgb(139_124_255/0.9)]' : 'text-text-3 hover:bg-elevated/60 hover:text-text'}`}
               >
-                {p.label}
+                {(() => {
+                  const I = ICONS[p.id];
+                  return I ? <I size={14} strokeWidth={2} aria-hidden="true" /> : null;
+                })()}
+                <span className={page === p.id ? '' : 'sr-only'}>{p.label}</span>
               </a>
             ))}
           </nav>
@@ -97,13 +144,14 @@ export default function App() {
         <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] grid-bg [mask-image:linear-gradient(to_bottom,black,transparent)]" aria-hidden="true" />
 
         <div className={show('home')}>
-          <section className="pt-14 pb-8">
+          <section className="relative isolate pt-14 pb-8">
+            <PhotonField />
             <div className="flex flex-wrap items-center gap-3">
               <SimBadge />
               <span className="hud text-text-3">Quantum Learn-a-thon 2026 · final round · Team Q-Day</span>
             </div>
             <h1 className="mt-5 max-w-5xl font-display text-5xl leading-[1.02] tracking-tight sm:text-7xl">
-              700 km of heated crude. <em className="text-amber">One forged command</em> could stop it.
+              700 km of heated crude. <em className="text-gradient">One forged command</em> could stop it.
             </h1>
             <p className="mt-6 max-w-3xl text-lg leading-relaxed text-text-2">
               India&apos;s Mangala pipeline carries crude so waxy that it sets solid when it cools, so the whole line is heated. Its heating, pumps and valves obey
@@ -118,6 +166,25 @@ export default function App() {
               <a href="#twin" className="hud rounded-full border border-line px-4 py-2.5 text-text-2 hover:text-text">
                 Or open the twin
               </a>
+            </div>
+            <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {(
+                [
+                  [591, '', 'km of line in the twin'],
+                  [8, '', 'nodes, 8 spans'],
+                  [3, '', 'QKD protocols'],
+                  [28, '', 'engine tests passing'],
+                  [1.05, 'M', 'Qiskit QRNG bits'],
+                  [2.83, '', 'CHSH S on clean pairs'],
+                ] as [number, string, string][]
+              ).map(([n, suf, label]) => (
+                <div key={label} className="rounded-xl border border-line bg-ink/60 p-3 backdrop-blur">
+                  <p className="font-display text-3xl tracking-tight text-text">
+                    <CountUp to={n} decimals={n % 1 ? 2 : 0} suffix={suf} />
+                  </p>
+                  <p className="mt-0.5 text-xs text-text-3">{label}</p>
+                </div>
+              ))}
             </div>
             <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[
@@ -147,8 +214,18 @@ export default function App() {
                   href={`#${p.id}`}
                   className="group rounded-xl border border-line bg-surface/70 p-4 transition-all hover:-translate-y-0.5 hover:border-quantum/60 hover:bg-elevated/70"
                 >
-                  <div className="flex items-baseline justify-between">
-                    <span className="font-display text-2xl tracking-tight">{p.label}</span>
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-2.5 font-display text-2xl tracking-tight">
+                      {(() => {
+                        const I = ICONS[p.id];
+                        return I ? (
+                          <span className="grid h-9 w-9 place-items-center rounded-lg border border-quantum/40 bg-quantum/10 text-quantum transition-colors group-hover:bg-quantum/25">
+                            <I size={17} aria-hidden="true" />
+                          </span>
+                        ) : null;
+                      })()}
+                      {p.label}
+                    </span>
                     <span className="hud text-text-3">{String(k + 1).padStart(2, '0')}</span>
                   </div>
                   <p className="mt-2 text-sm leading-relaxed text-text-2">{p.blurb}</p>
@@ -177,6 +254,9 @@ export default function App() {
           </div>
           <div className={show('lab-bb84')}>
             <BB84Lab />
+          </div>
+          <div className={show('play')}>
+            <PlayLab />
           </div>
           <div className={show('lab-eve')}>
             <StudyLab />
@@ -231,10 +311,17 @@ export default function App() {
         </nav>
       </main>
 
+      <Toasts items={toasts} dismiss={(id) => setToasts((x) => x.filter((y) => y.id !== id))} />
+      <TryThis page={page} />
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs text-text-3 sm:px-6">
           <span>Q-Day Pipeline · Team Q-Day: Pranav Sarode, Abhi Abothula, Priyanka</span>
-          <span>Simulation only · illustrative scenario · 15 December 2026</span>
+          <span>
+            <a className="hover:text-text" href="https://github.com/pranav-sarode/q-day-pipeline" target="_blank" rel="noreferrer">
+              Code on GitHub
+            </a>{' '}
+            · ← → to move between pages · Simulation only · illustrative scenario · 15 December 2026
+          </span>
         </div>
       </footer>
     </div>
