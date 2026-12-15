@@ -80,7 +80,7 @@ export default function App() {
           </p>
         </section>
 
-        <div className="grid gap-8">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
           <Twin3D net={net} runs={runs} branch={branch} />
           <TwinMap net={net} setNet={setNet} runs={runs} branch={branch} />
           <ScadaConsole keys={keys} mode={mode} setMode={setMode} epoch={epoch} setEpoch={setEpoch} net={net} />

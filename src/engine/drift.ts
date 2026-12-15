@@ -26,7 +26,7 @@ export function sampleSeries(): TempSeries {
 }
 
 export async function fetchBarmer(): Promise<TempSeries> {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${BARMER.lat}&longitude=${BARMER.lon}&hourly=temperature_2m&past_days=2&forecast_days=0&timezone=Asia%2FKolkata`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${BARMER.lat}&longitude=${BARMER.lon}&hourly=temperature_2m&past_days=2&forecast_days=1&timezone=Asia%2FKolkata`;
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 7000);
@@ -36,13 +36,15 @@ export async function fetchBarmer(): Promise<TempSeries> {
     const j = (await res.json()) as { hourly?: { time?: string[]; temperature_2m?: (number | null)[] } };
     const times = j.hourly?.time ?? [];
     const raw = j.hourly?.temperature_2m ?? [];
-    const keep = times.map((tm, i) => [tm, raw[i]] as const).filter(([, v]) => typeof v === 'number').slice(-48);
+    // Keep only hours up to now (India time), the last 48 of them: measured and analysed values, no forecast.
+    const now = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 13);
+    const keep = times.map((tm, i) => [tm, raw[i]] as const).filter(([tm, v]) => typeof v === 'number' && tm.slice(0, 13) <= now).slice(-48);
     if (keep.length < 24) throw new Error('too few points');
     return {
       times: keep.map(([tm]) => tm),
       temps: keep.map(([, v]) => v as number),
       source: 'open-meteo',
-      note: `Real data: hourly air temperature at Barmer (${BARMER.lat}° N, ${BARMER.lon}° E), last 48 hours, from Open-Meteo, fetched ${new Date().toLocaleString('en-GB')}.`,
+      note: `Real data: hourly air temperature at Barmer (${BARMER.lat}° N, ${BARMER.lon}° E), ${keep[0][0].replace('T', ' ')} to ${keep[keep.length - 1][0].replace('T', ' ')} India time, from Open-Meteo, fetched ${new Date().toLocaleString('en-GB')}.`,
     };
   } catch {
     return sampleSeries();
