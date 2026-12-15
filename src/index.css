@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #07080D;
+  --color-surface: #0E1220;
+  --color-elevated: #151A2E;
+  --color-line: #232A45;
+  --color-text: #EDEFF7;
+  --color-text-2: #A7AECB;
+  --color-text-3: #7C84A8;
+  --color-quantum: #8B7CFF;
+  --color-cyan: #5EE7F2;
+  --color-amber: #F5C26B;
+  --color-pass: #5EE3A1;
+  --color-break: #FF6B6B;
+  --color-alice: #6CA8FF;
+  --color-bob: #5EE3A1;
+  --color-eve: #FF6B6B;
+  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+
+@layer base {
+  html { color-scheme: dark; background: var(--color-ink); scroll-behavior: smooth; }
+  body { color: var(--color-text); -webkit-font-smoothing: antialiased; }
+  ::selection { background: rgb(139 124 255 / 0.35); }
+  input[type="range"] { accent-color: var(--color-cyan); }
+  :focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+}
+
+@utility hud { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
+
+.grid-bg {
+  background-image: linear-gradient(rgb(35 42 69 / 0.35) 1px, transparent 1px), linear-gradient(90deg, rgb(35 42 69 / 0.35) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+@keyframes flow { to { stroke-dashoffset: -24; } }
+.flow { stroke-dasharray: 4 8; animation: flow 1.2s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .flow { animation: none; } }
