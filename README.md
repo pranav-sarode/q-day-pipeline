@@ -31,6 +31,18 @@ npm run dev     # local site
 npm run build   # type-check and production build into dist/
 ```
 
+## Qiskit cross-check
+
+```
+pip install qiskit qiskit-aer
+python qiskit/qiskit_crosscheck.py
+```
+
+Runs the protocols as real Qiskit circuits on the Aer simulator (Qiskit 2.6.3, Qiskit Aer 0.18.4, ideal, seed 42): BB84 with Eve's
+mid-circuit measurement, the E91 Bell pair with polariser angles as Ry rotations, and a CCNOT (Toffoli) QRNG (H on three qubits,
+CCNOT, measure all three; 1,050,000 bits in `qiskit/qrng_ccnot_bits.txt`). Results: `public/data/qiskit_results.json`, shown on the
+site's Method page next to the browser engine. Simulator output, not quantum hardware.
+
 ## Models and assumptions
 
 - Ideal single photons; Malus's law (the Born rule for polarisation) decides every measurement. No decoy states.

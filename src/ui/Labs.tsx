@@ -14,6 +14,7 @@ import {
   theoryBiased,
   theoryS,
 } from '../engine/qkd';
+import { QISKIT } from '../engine/qiskit';
 import { QRNG_DEFAULTS, type QrngSource, generateBits, minEntropy, ones, parseBits, runChecks, toeplitzExtract, vonNeumann } from '../engine/qrng';
 import { STUDY_DEFAULTS, type PointSummary, type StudyRow, runPoint, summarise, toCsv } from '../engine/study';
 import { Assumptions, Btn, NumberField, Note, Panel, Questions, Select, Slider, Stats, Toggle, Verdict, download, pct, polSymbol, qberTone } from './kit';
@@ -643,7 +644,7 @@ export function E91Lab() {
 /* ================================================================== QRNG */
 
 export function QrngLab() {
-  const [source, setSource] = useState<QrngSource>('beamsplitter');
+  const [source, setSource] = useState<QrngSource>('qiskit');
   const [n, setN] = useState(20000);
   const [seed, setSeed] = useState(42);
   const [reflect, setReflect] = useState(0.5);
@@ -660,7 +661,9 @@ export function QrngLab() {
   const bits = useMemo(() => (extract === 'vn' ? vonNeumann(raw) : extract === 'toeplitz' ? toeplitzExtract(raw, Math.min(h.h, source === 'sticky' ? h.h * 0.6 : h.h), seed) : raw), [raw, extract, h, seed, source]);
   const checks = useMemo(() => (bits.length >= 100 ? runChecks(bits) : []), [bits]);
   const label =
-    source === 'beamsplitter'
+    source === 'qiskit'
+      ? `Qiskit Aer, CCNOT circuit: H on three qubits, a CCNOT (Toffoli), measure all three, so 3 bits per shot. The Hadamards make the randomness; the Toffoli only permutes outcomes, so the bits stay uniform. First ${Math.min(n, QISKIT.qrng.bits.length).toLocaleString('en')} of ${QISKIT.qrng.bits_total.toLocaleString('en')} bits (qiskit/qiskit_crosscheck.py). A simulator: Aer's seeded sampler, not quantum hardware.`
+      : source === 'beamsplitter'
       ? 'Simulated beam splitter: Born-rule sampling driven by a seeded generator. Shows how the checks behave; not physical quantum randomness.'
       : source === 'csprng'
         ? 'Your browser’s crypto.getRandomValues: unpredictable, but not quantum.'
@@ -676,6 +679,7 @@ export function QrngLab() {
           label="Source"
           value={source}
           options={[
+            { value: 'qiskit', label: 'Qiskit Aer · CCNOT circuit' },
             { value: 'beamsplitter', label: 'Beam splitter (simulated)' },
             { value: 'csprng', label: 'Browser CSPRNG' },
             { value: 'clock', label: 'Clock-seeded generator' },
@@ -724,7 +728,7 @@ export function QrngLab() {
       </div>
       <Note>{label}</Note>
       <div className="mt-4">
-        <QrngScene bits={bits} label={`${({ beamsplitter: 'beam splitter (simulated)', csprng: 'browser CSPRNG', lcg: 'clock-seeded LCG', sticky: 'sticky detector', file: 'your file' } as Record<string, string>)[source] ?? source}${source === 'beamsplitter' ? `, chance of a 1 = ${pct(reflect, 0)}` : ''}${extract !== 'none' ? `, after ${extract === 'vn' ? 'von Neumann' : 'Toeplitz'}` : ''}`} />
+        <QrngScene bits={bits} label={`${({ qiskit: 'Qiskit Aer · CCNOT circuit, 3 bits per shot', beamsplitter: 'beam splitter (simulated)', csprng: 'browser CSPRNG', lcg: 'clock-seeded LCG', sticky: 'sticky detector', file: 'your file' } as Record<string, string>)[source] ?? source}${source === 'beamsplitter' ? `, chance of a 1 = ${pct(reflect, 0)}` : ''}${extract !== 'none' ? `, after ${extract === 'vn' ? 'von Neumann' : 'Toeplitz'}` : ''}`} />
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-[auto_1fr]">
         <div className="grid w-fit grid-cols-[repeat(32,8px)] gap-px rounded-lg border border-line bg-line p-px" aria-label="The first 512 bits, filled squares are ones">

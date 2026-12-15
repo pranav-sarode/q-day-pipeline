@@ -7,6 +7,7 @@ import { Method } from './ui/Method';
 import { Twin3D } from './ui/Twin3D';
 import { TrenchScene } from './three/TrenchScene';
 import { SimBadge } from './ui/kit';
+import { NistBadge, QiskitPanel } from './ui/Qiskit';
 
 const PAGES = [
   { id: 'home', label: 'Overview', blurb: 'The problem, the four layers, and where to start.' },
@@ -18,9 +19,9 @@ const PAGES = [
   { id: 'lab-drift', label: 'Desert drift', blurb: 'Real Barmer temperatures drive polarisation drift.' },
   { id: 'lab-b92', label: 'B92', blurb: 'Two states on the branch line and conclusive clicks.' },
   { id: 'lab-e91', label: 'E91', blurb: 'Entangled pairs and Bell’s test on the unmanned span.' },
-  { id: 'lab-qrng', label: 'QRNG', blurb: 'A beam splitter, NIST checks, health tests, extractors.' },
+  { id: 'lab-qrng', label: 'QRNG', blurb: 'A Qiskit CCNOT circuit, NIST checks, health tests, extractors.' },
   { id: 'lab-relay', label: 'Relay', blurb: 'Trusted nodes relay keys hop by hop, and what a hacked node sees.' },
-  { id: 'method', label: 'Method', blurb: 'Reference checks, assumptions, versions and sources.' },
+  { id: 'method', label: 'Method', blurb: 'Qiskit cross-check, reference checks, assumptions and sources.' },
 ] as const;
 type PageId = (typeof PAGES)[number]['id'];
 
@@ -173,13 +174,19 @@ export default function App() {
             <E91Lab />
           </div>
           <div className={show('lab-qrng')}>
-            <QrngLab />
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+              <NistBadge />
+              <QrngLab />
+            </div>
           </div>
           <div className={show('lab-relay')}>
             <RelayLab keys={keys} net={net} />
           </div>
           <div className={show('method')}>
-            <Method />
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
+              <QiskitPanel />
+              <Method />
+            </div>
           </div>
         </div>
 

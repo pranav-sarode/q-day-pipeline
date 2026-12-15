@@ -1,3 +1,4 @@
+import { QISKIT } from './qiskit';
 import { mulberry32, seedOf, weakLcg } from './rng';
 
 /**
@@ -8,7 +9,7 @@ import { mulberry32, seedOf, weakLcg } from './rng';
  * the checks behave, it is not physical quantum randomness. "Browser CSPRNG" is crypto.getRandomValues: unpredictable,
  * but not quantum. "File" tests bits from elsewhere, for example a Qiskit run.
  */
-export type QrngSource = 'beamsplitter' | 'csprng' | 'clock' | 'sticky' | 'file';
+export type QrngSource = 'qiskit' | 'beamsplitter' | 'csprng' | 'clock' | 'sticky' | 'file';
 
 export interface QrngConfig {
   source: QrngSource;
@@ -25,6 +26,12 @@ export const QRNG_DEFAULTS: QrngConfig = { source: 'beamsplitter', n: 20000, see
 
 export function generateBits(cfg: QrngConfig): Uint8Array {
   if (cfg.source === 'file') return cfg.fileBits ?? new Uint8Array(0);
+  if (cfg.source === 'qiskit') {
+    const s = QISKIT.qrng.bits.slice(0, Math.min(cfg.n, QISKIT.qrng.bits.length));
+    const b = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) === 49 ? 1 : 0;
+    return b;
+  }
   const out = new Uint8Array(cfg.n);
   if (cfg.source === 'csprng') {
     const bytes = new Uint8Array(Math.ceil(cfg.n / 8));
