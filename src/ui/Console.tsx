@@ -127,10 +127,13 @@ export function ScadaConsole({ keys, mode, setMode, epoch, setEpoch, net }: { ke
   const [pump, setPump] = useState({ speed: 78, discharge: 62 });
   const [valve, setValve] = useState<{ open: boolean; surge: number | null }>({ open: true, surge: null });
   const [left, setLeft] = useState(120);
+  const [cooler, setCooler] = useState(100);
+  const [failing, setFailing] = useState(false);
 
   useEffect(() => {
     const id = setInterval(() => {
       setTemp((t) => (heating ? Math.min(65, t + 1.5) : Math.max(32, t - 0.8)));
+      setCooler((c) => (failing ? Math.max(18, c - 4) : Math.min(100, c + 6)));
       setLeft((s) => {
         if (s <= 1) {
           setEpoch(epoch + 1);
@@ -140,7 +143,7 @@ export function ScadaConsole({ keys, mode, setMode, epoch, setEpoch, net }: { ke
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [heating, epoch, setEpoch]);
+  }, [heating, epoch, setEpoch, failing]);
 
   useEffect(() => {
     lastSeq.current = {};
@@ -279,6 +282,31 @@ export function ScadaConsole({ keys, mode, setMode, epoch, setEpoch, net }: { ke
               ['Valve SV-14', valve.open ? 'open' : 'closed', valve.open ? 'text-pass' : 'text-amber'],
             ]}
           />
+          <div className="mt-4 rounded-lg border border-line p-3">
+            <p className="text-xs text-text-3">Viramgam hydraulic unit · simulated readings, updated every second</p>
+            {(() => {
+              const oil = 45 + (100 - cooler) * 0.35 + (pump.speed - 78) * 0.1 - (62 - pump.discharge) * 0.6;
+              const status = cooler < 40 || oil > 68 ? 'FAULT' : cooler < 70 || oil > 58 ? 'WARNING' : 'OK';
+              return (
+                <>
+                  <p className="mt-1 font-mono text-sm">
+                    cooler {cooler.toFixed(0)}% · oil {oil.toFixed(1)} °C · discharge {pump.discharge} bar ·{' '}
+                    <span className={status === 'OK' ? 'text-pass' : status === 'WARNING' ? 'text-amber' : 'text-break'}>{status}</span>
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Btn tone={failing ? 'plain' : 'red'} onClick={() => setFailing(!failing)}>
+                      {failing ? 'Repair the cooler' : 'Simulate a failing cooler'}
+                    </Btn>
+                    {status !== 'OK' && (
+                      <Btn tone="violet" onClick={() => send(COMMANDS.find((c) => c.id === 'pump-down')!)}>
+                        Twin suggests: reduce pump pressure (send sealed)
+                      </Btn>
+                    )}
+                  </div>
+                </>
+              );
+            })()}
+          </div>
           {!heatingOk && <p className="mt-3 text-sm text-break">Below about 45 °C the waxy crude starts to set in the pipe. Send &quot;hold 65 °C&quot; to recover.</p>}
           {valve.surge && <p className="mt-3 text-sm text-amber">Fast closure: Joukowsky surge ΔP = ρ·c·Δv ≈ {valve.surge.toFixed(0)} bar on top of line pressure.</p>}
           <div className="mt-3 flex gap-2">

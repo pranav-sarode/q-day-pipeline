@@ -4,16 +4,18 @@ A digital twin that designs, attacks and stress-tests a quantum-safe control net
 
 Team Q-Day: Pranav Sarode, Abhi Abothula, Priyanka. Quantum Learn-a-thon 2026, final round, 15 December 2026.
 
-**Output type: simulation.** No quantum hardware and no optics. Every number comes from a seeded engine that runs in the browser. Illustrative scenario built from public facts; no claim of operator involvement.
+**Output type: simulation.** No quantum hardware and no optics. Every quantum and network number comes from a seeded engine that runs in the browser. The only real measured data is the Barmer air temperature in Lab 02b (Open-Meteo). Illustrative scenario built from public facts; no claim of operator involvement.
 
 ## What is inside
 
 | Part | What it does |
 |---|---|
+| 3D twin | three.js scene of the line: heated pipe, nodes, key pools, photons on every span, Eve's beacon and hacked-node rings, all following the live simulation. |
 | Twin map | Barmer to Salaya: 8 nodes, 7 fibre spans (BB84, E91 on the unmanned desert span) and a B92 branch line. Spans are coloured by live QBER; tap a span, hack a node, bias the QRNG. |
 | SCADA console | Heating, pump and valve commands sealed with AES-256-GCM under a hybrid key, HKDF(QKD key, ML-KEM-768 secret). Tampered, replayed and forged commands are rejected. A tapped span falls back to ML-KEM instead of stopping the line. |
 | Lab 01 BB84 | Bits, bases, photons, sifting, public sample, QBER overall and per basis, privacy amplification. |
 | Lab 02 Eve and QBER | Errors tagged by cause (noise or Eve); a seeded study of noise 0-20% against Eve 0/25/50/100% with mean and standard deviation; CSV and config export. |
+| Lab 02b Desert drift | Real hourly Barmer air temperature (Open-Meteo) drives the fibre's polarisation drift: slow noise against Eve's sudden step. |
 | Lab 03 B92 | Two-state protocol, conclusive results, comparison with BB84. |
 | Lab 04 E91 | Entangled pairs, key from matching angles, CHSH S as the alarm. |
 | Lab 05 QRNG | Bit sources, NIST SP 800-22 and SP 800-90B checks, von Neumann and Toeplitz extractors. |

@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import { RelayLab, ScadaConsole, type Requested, useKeys, useRuns } from './ui/Console';
 import { BB84Lab, B92Lab, E91Lab, QrngLab, StudyLab } from './ui/Labs';
+import { DriftLab } from './ui/DriftLab';
 import { type NetState, TwinMap } from './ui/Map';
 import { Method } from './ui/Method';
+import { Twin3D } from './ui/Twin3D';
 import { SimBadge } from './ui/kit';
 
 const NAV = [
-  ['#twin', 'Twin'],
+  ['#twin3d', '3D twin'],
+  ['#twin', 'Twin map'],
   ['#console', 'Console'],
   ['#lab-bb84', 'BB84'],
   ['#lab-eve', 'Eve & QBER'],
+  ['#lab-drift', 'Desert drift'],
   ['#lab-b92', 'B92'],
   ['#lab-e91', 'E91'],
   ['#lab-qrng', 'QRNG'],
@@ -71,16 +75,18 @@ export default function App() {
             ))}
           </div>
           <p className="mt-6 text-xs text-text-3">
-            Illustrative scenario built from public facts; no claim of operator involvement. Every number on this page is a seeded simulation in your browser, not a
-            hardware result. Pranav Sarode, Abhi Abothula, Priyanka · 15 December 2026.
+            Illustrative scenario built from public facts; no claim of operator involvement. Every quantum and network number on this page is a seeded simulation in
+            your browser, not a hardware result; the Barmer temperatures in Lab 02b are real weather data. Pranav Sarode, Abhi Abothula, Priyanka · 15 December 2026.
           </p>
         </section>
 
         <div className="grid gap-8">
+          <Twin3D net={net} runs={runs} branch={branch} />
           <TwinMap net={net} setNet={setNet} runs={runs} branch={branch} />
           <ScadaConsole keys={keys} mode={mode} setMode={setMode} epoch={epoch} setEpoch={setEpoch} net={net} />
           <BB84Lab />
           <StudyLab />
+          <DriftLab />
           <B92Lab />
           <E91Lab />
           <QrngLab />

@@ -41,7 +41,7 @@ export function TwinMap({ net, setNet, runs, branch }: { net: NetState; setNet: 
           <text x={X0} y={28} fontSize="12" fill="#7C84A8" fontFamily="JetBrains Mono">Thar desert</text>
           <text x={X1} y={28} fontSize="12" fill="#7C84A8" textAnchor="end" fontFamily="JetBrains Mono">Gujarat coast</text>
           <line x1={X0} x2={X1} y1={176} y2={176} stroke="url(#pipe)" strokeWidth="10" strokeLinecap="round" opacity="0.85" />
-          <text x={(X0 + X1) / 2} y={204} fontSize="11" fill="#F5C26B" textAnchor="middle" fontFamily="JetBrains Mono">
+          <text x={xOf(140)} y={204} fontSize="11" fill="#F5C26B" textAnchor="middle" fontFamily="JetBrains Mono">
             heated crude line, about 590 km shown
           </text>
           {runs.map((r) => {

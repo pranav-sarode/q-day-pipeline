@@ -37,7 +37,7 @@ export function generateBits(cfg: QrngConfig): Uint8Array {
     for (let i = 0; i < cfg.n; i++) out[i] = r() < 0.5 ? 0 : 1;
     return out;
   }
-  const r = mulberry32(seedOf(cfg.seed, 'qrng'));
+  const r = mulberry32(seedOf(cfg.seed, 'beam-splitter'));
   if (cfg.source === 'sticky') {
     out[0] = r() < 0.5 ? 0 : 1;
     for (let i = 1; i < cfg.n; i++) out[i] = r() < cfg.stickiness ? out[i - 1] : 1 - out[i - 1];
