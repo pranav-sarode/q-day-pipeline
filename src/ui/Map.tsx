@@ -13,7 +13,7 @@ export interface NetState {
 const X0 = 70, X1 = 930;
 const xOf = (km: number) => X0 + (km / 591) * (X1 - X0);
 
-export function TwinMap({ net, setNet, runs, branch, pump = 'OK' }: { net: NetState; setNet: (n: NetState) => void; runs: HopRun[]; branch: HopRun; pump?: 'OK' | 'WARNING' | 'FAULT' }) {
+export function TwinMap({ net, setNet, runs, branch, pump = 'OK', impostor = false, identity = 'unverified', onSwap }: { net: NetState; setNet: (n: NetState) => void; runs: HopRun[]; branch: HopRun; pump?: 'OK' | 'WARNING' | 'FAULT'; impostor?: boolean; identity?: 'unverified' | 'verified' | 'rejected'; onSwap?: (v: boolean) => void }) {
   const pool = (id: string) => {
     const touching = runs.filter((r) => r.hop.from === id || r.hop.to === id);
     if (!touching.length) return 0;
@@ -115,6 +115,11 @@ export function TwinMap({ net, setNet, runs, branch, pump = 'OK' }: { net: NetSt
                     HACKED
                   </text>
                 )}
+                {n.id === 'N4' && (impostor || identity === 'verified') && (
+                  <text x={x} y={pump !== 'OK' ? 118 : 136} fontSize="10" fontWeight="700" fill={identity === 'verified' ? '#5EE3A1' : '#FF6B6B'} textAnchor="middle" fontFamily="JetBrains Mono">
+                    {identity === 'verified' ? 'QPUF VERIFIED ✓' : identity === 'rejected' ? 'IMPOSTOR · QPUF ✗' : 'FAKE CONTROLLER?'}
+                  </text>
+                )}
               </g>
             );
           })}
@@ -156,6 +161,16 @@ export function TwinMap({ net, setNet, runs, branch, pump = 'OK' }: { net: NetSt
             options={[{ value: 'none', label: 'No node hacked' }, ...NODES.filter((n) => n.kind === 'trusted' || n.kind === 'pump').map((n) => ({ value: n.id, label: `${n.id} ${n.name}` }))]}
             onChange={(v) => setNet({ ...net, hacked: v === 'none' ? null : v })}
           />
+          {onSwap && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Btn tone={impostor ? 'plain' : 'red'} onClick={() => onSwap(!impostor)}>
+                {impostor ? 'Put the genuine N4 controller back' : 'Swap in a fake controller at N4'}
+              </Btn>
+              <a href="#qpuf" className="hud text-quantum hover:underline">
+                Verify with the QPUF →
+              </a>
+            </div>
+          )}
         </div>
       </div>
       <div className="mt-5 overflow-x-auto rounded-xl border border-line">

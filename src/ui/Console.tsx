@@ -120,7 +120,7 @@ interface LogLine {
 
 export type PumpStatus = 'OK' | 'WARNING' | 'FAULT';
 
-export function ScadaConsole({ keys, mode, setMode, epoch, setEpoch, net, onPumpStatus }: { keys: KeyState | null; mode: Requested; setMode: (m: Requested) => void; epoch: number; setEpoch: (e: number) => void; net: NetState; onPumpStatus?: (s: PumpStatus) => void }) {
+export function ScadaConsole({ keys, mode, setMode, epoch, setEpoch, net, onPumpStatus, impostor = false, identity = 'unverified' }: { keys: KeyState | null; mode: Requested; setMode: (m: Requested) => void; epoch: number; setEpoch: (e: number) => void; net: NetState; onPumpStatus?: (s: PumpStatus) => void; impostor?: boolean; identity?: 'unverified' | 'verified' | 'rejected' }) {
   const [log, setLog] = useState<LogLine[]>([]);
   const lastSeq = useRef<Record<string, number>>({});
   const nextSeq = useRef<Record<string, number>>({});
@@ -170,6 +170,10 @@ export function ScadaConsole({ keys, mode, setMode, epoch, setEpoch, net, onPump
 
   async function deliver(sealed: Sealed, what: string) {
     const st = keys?.stations[sealed.header.to];
+    if (sealed.header.to === 'N4' && impostor && identity === 'rejected') {
+      add({ seq: sealed.header.seq, station: 'N4', what, ok: false, why: 'unauthenticated node: QPUF mismatch, the controller at N4 is not the enrolled one', mode: st ? st.mode : '?' });
+      return;
+    }
     if (!st || !st.stationKey) {
       add({ seq: sealed.header.seq, station: sealed.header.to, what, ok: false, why: 'station has no key: the link is down', mode: st ? st.mode : '?' });
       return;
@@ -245,6 +249,11 @@ export function ScadaConsole({ keys, mode, setMode, epoch, setEpoch, net, onPump
               <p className="mt-1 font-mono text-[11px] text-text-3">{st?.centreKey ? `key ${hex(st.centreKey, 6)} ${same ? '✓ both ends' : '✗ mismatch'}` : 'no key'}</p>
               {st?.relay.brokenAt && <p className="mt-1 text-[11px] text-amber">QKD relay stops at {st.relay.brokenAt}</p>}
               {st?.attackerHasK && <p className="mt-1 text-[11px] text-break">hacked {net.hacked} sees this route&apos;s QKD key</p>}
+              {sid === 'N4' && (
+                <p className={`mt-1 text-[11px] ${identity === 'verified' ? 'text-pass' : identity === 'rejected' ? 'text-break' : impostor ? 'text-amber' : 'text-text-3'}`}>
+                  Identity: {identity === 'verified' ? 'QPUF verified ✓' : identity === 'rejected' ? 'QPUF mismatch ✗, commands to N4 blocked' : impostor ? 'not verified (run the QPUF check)' : 'not verified yet'}
+                </p>
+              )}
             </div>
           );
         })}

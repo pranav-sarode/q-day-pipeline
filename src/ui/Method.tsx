@@ -1,3 +1,4 @@
+import { QPUF } from '../engine/qpuf';
 import { useState } from 'react';
 import { BB84_DEFAULTS, B92_DEFAULTS, E91_DEFAULTS, runB92, runBB84, runE91, theoryBiased } from '../engine/qkd';
 import { QRNG_DEFAULTS, generateBits, monobit, vonNeumann } from '../engine/qrng';
@@ -60,6 +61,9 @@ async function referenceRows(): Promise<Row[]> {
   rows.push({ test: 'Console: genuine / tampered / replayed', expected: 'accept / reject / reject', measured: `${good ? 'accept' : 'reject'} / ${tam ? 'accept' : 'reject'} / ${rep ? 'accept' : 'reject'}`, ok: good && !tam && !rep, config: 'ML-KEM-768 + AES-256-GCM' });
   rows.push({ test: 'Joukowsky surge, fast valve closure', expected: 'about 14 bar', measured: `${joukowskyBar().toFixed(1)} bar`, ok: Math.round(joukowskyBar()) === 14, config: '850 × 1,100 × 1.5 Pa' });
   rows.push({ test: 'BB84 key-rate cliff (link model)', expected: 'past 150 km', measured: `${cliffKm('BB84').toFixed(0)} km`, ok: cliffKm('BB84') > 150, config: '0.2 dB/km, 20% detectors' });
+  const gMin = Math.min(...QPUF.scores.genuine);
+  const fMax = Math.max(...QPUF.scores.fake);
+  rows.push({ test: 'QPUF: genuine accepted, fake rejected', expected: `genuine ≥ ${QPUF.threshold.toFixed(3)} > fake`, measured: `genuine min ${gMin.toFixed(4)}, fake max ${fMax.toFixed(4)}`, ok: gMin >= QPUF.threshold && fMax < QPUF.threshold, config: 'Qiskit Aer, 6 + 6 sessions' });
   return rows;
 }
 
@@ -130,7 +134,7 @@ export function Method() {
             <li>Error correction ideal; asymptotic key fraction; Toeplitz privacy amplification.</li>
             <li>Classical channel assumed authenticated; trusted nodes trusted except in the drill.</li>
             <li>Viramgam hydraulic readings in the console are real test-rig data (UCI dataset, Helwig et al. 2015) replayed one reading per second; the status is the dataset&apos;s own cooler label. Not live pipeline data.</li>
-            <li>Device identity is not modelled yet: checking that each node is the genuine hardware (for example with a quantum physical unclonable function, QPUF) is our next step.</li>
+            <li>Device identity at N4 is checked with a QPUF model on Qiskit Aer (Lab 07): secret circuit angles stand in for manufacturing variation, so physical unclonability is not established.</li>
             <li>Pipeline physics and node distances illustrative; no operator involvement.</li>
           </ul>
         </div>

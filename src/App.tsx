@@ -9,6 +9,7 @@ import { TrenchScene } from './three/TrenchScene';
 import { SimBadge } from './ui/kit';
 import { NistBadge, QiskitPanel } from './ui/Qiskit';
 import { Journey } from './ui/Journey';
+import { type Identity, QpufLab } from './ui/Qpuf';
 
 const PAGES = [
   { id: 'home', label: 'Overview', blurb: 'The problem, the four layers, and where to start.' },
@@ -23,6 +24,7 @@ const PAGES = [
   { id: 'lab-e91', label: 'E91', blurb: 'Entangled pairs and Bell’s test on the unmanned span.' },
   { id: 'lab-qrng', label: 'QRNG', blurb: 'A Qiskit CCNOT circuit, NIST checks, health tests, extractors.' },
   { id: 'lab-relay', label: 'Relay', blurb: 'Trusted nodes relay keys hop by hop, and what a hacked node sees.' },
+  { id: 'qpuf', label: 'QPUF', blurb: 'Is this really the Viramgam controller? A quantum fingerprint check on Qiskit Aer.' },
   { id: 'method', label: 'Method', blurb: 'Qiskit cross-check, reference checks, assumptions and sources.' },
 ] as const;
 type PageId = (typeof PAGES)[number]['id'];
@@ -39,6 +41,8 @@ export default function App() {
   const [epoch, setEpoch] = useState(1);
   const [mode, setMode] = useState<Requested>('hybrid');
   const [pump, setPump] = useState<PumpStatus>('OK');
+  const [impostor, setImpostor] = useState(false);
+  const [identity, setIdentity] = useState<Identity>('unverified');
   const [page, setPage] = useState<PageId>(() => pageOf(window.location.hash));
   const { runs, branch } = useRuns(net, epoch);
   const keys = useKeys(net, epoch, mode, runs);
@@ -118,7 +122,7 @@ export default function App() {
             <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 ['Quantum layer', 'BB84 on the backbone, E91 on the unmanned desert span, B92 on a branch line, a QRNG behind every basis choice.'],
-                ['Key layer', 'Trusted nodes relay keys hop by hop; each final key mixes QKD with ML-KEM-768, and falls back to ML-KEM if a span alarms.'],
+                ['Key layer', 'Trusted nodes relay keys hop by hop; each final key mixes QKD with ML-KEM-768, and falls back to ML-KEM if a span alarms. A QPUF check proves the pump station is the real hardware.'],
                 ['Control layer', 'Heating, pump and valve commands sealed with AES-256-GCM; tampered, replayed and forged commands are rejected.'],
                 ['The twin', 'Tap a span, hack a node, bias a QRNG: watch QBER, Bell’s test and the key pools react. Every run is seeded and exportable.'],
               ].map(([t, d]) => (
@@ -162,14 +166,14 @@ export default function App() {
           <div className={show('twin')}>
             <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
               <Twin3D net={net} runs={runs} branch={branch} pump={pump} />
-              <TwinMap net={net} setNet={setNet} runs={runs} branch={branch} pump={pump} />
+              <TwinMap net={net} setNet={setNet} runs={runs} branch={branch} pump={pump} impostor={impostor} identity={identity} onSwap={(v) => { setImpostor(v); setIdentity('unverified'); }} />
             </div>
           </div>
           <div className={show('trench')}>
             <TrenchScene />
           </div>
           <div className={show('console')}>
-            <ScadaConsole keys={keys} mode={mode} setMode={setMode} epoch={epoch} setEpoch={setEpoch} net={net} onPumpStatus={setPump} />
+            <ScadaConsole keys={keys} mode={mode} setMode={setMode} epoch={epoch} setEpoch={setEpoch} net={net} onPumpStatus={setPump} impostor={impostor} identity={identity} />
           </div>
           <div className={show('lab-bb84')}>
             <BB84Lab />
@@ -194,6 +198,9 @@ export default function App() {
           </div>
           <div className={show('lab-relay')}>
             <RelayLab keys={keys} net={net} />
+          </div>
+          <div className={show('qpuf')}>
+            <QpufLab impostor={impostor} setImpostor={setImpostor} identity={identity} setIdentity={setIdentity} />
           </div>
           <div className={show('method')}>
             <div className="grid grid-cols-[minmax(0,1fr)] gap-8">

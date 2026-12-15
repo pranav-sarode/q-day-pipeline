@@ -191,3 +191,11 @@ describe('QBER study', () => {
     }
   });
 });
+
+describe('QPUF (Qiskit Aer data)', () => {
+  it('every genuine session scores above the threshold and every fake controller below it', async () => {
+    const { QPUF } = await import('./qpuf');
+    for (const g of QPUF.scores.genuine) expect(g).toBeGreaterThanOrEqual(QPUF.threshold);
+    for (const f of QPUF.scores.fake) expect(f).toBeLessThan(QPUF.threshold);
+  });
+});
