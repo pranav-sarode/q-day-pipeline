@@ -13,7 +13,7 @@ export interface NetState {
 const X0 = 70, X1 = 930;
 const xOf = (km: number) => X0 + (km / 591) * (X1 - X0);
 
-export function TwinMap({ net, setNet, runs, branch }: { net: NetState; setNet: (n: NetState) => void; runs: HopRun[]; branch: HopRun }) {
+export function TwinMap({ net, setNet, runs, branch, pump = 'OK' }: { net: NetState; setNet: (n: NetState) => void; runs: HopRun[]; branch: HopRun; pump?: 'OK' | 'WARNING' | 'FAULT' }) {
   const pool = (id: string) => {
     const touching = runs.filter((r) => r.hop.from === id || r.hop.to === id);
     if (!touching.length) return 0;
@@ -88,7 +88,19 @@ export function TwinMap({ net, setNet, runs, branch }: { net: NetState; setNet: 
               <g key={n.id}>
                 <rect x={x - 4} y={186 - 4 - 34} width="8" height="34" rx="2" fill="#151A2E" stroke="#232A45" />
                 <rect x={x - 4} y={186 - 4 - 34 * p} width="8" height={34 * p} rx="2" fill="#5EE3A1" opacity="0.9" />
-                <circle cx={x} cy={176} r="11" fill="#07080D" stroke={hacked ? '#FF6B6B' : fill} strokeWidth={hacked ? 4 : 3} />
+                {n.id === 'N4' && pump !== 'OK' && (
+                  <g>
+                    <circle cx={x} cy={176} r="17" fill="none" stroke={pump === 'FAULT' ? '#FF6B6B' : '#F5C26B'} strokeWidth="2" opacity="0.8">
+                      <animate attributeName="r" values="13;20;13" dur="1.4s" repeatCount="indefinite" />
+                      <animate attributeName="opacity" values="0.9;0.2;0.9" dur="1.4s" repeatCount="indefinite" />
+                    </circle>
+                    <rect x={x - 44} y={124} width="88" height="16" rx="4" fill={pump === 'FAULT' ? '#FF6B6B' : '#F5C26B'} />
+                    <text x={x} y={136} fontSize="10" fill="#07080D" textAnchor="middle" fontWeight="700" fontFamily="JetBrains Mono">
+                      PUMP {pump}
+                    </text>
+                  </g>
+                )}
+                <circle cx={x} cy={176} r="11" fill={n.id === 'N4' && pump !== 'OK' ? (pump === 'FAULT' ? '#3A1218' : '#3A2C10') : '#07080D'} stroke={hacked ? '#FF6B6B' : n.id === 'N4' && pump !== 'OK' ? (pump === 'FAULT' ? '#FF6B6B' : '#F5C26B') : fill} strokeWidth={hacked || (n.id === 'N4' && pump !== 'OK') ? 4 : 3} />
                 <text x={x} y={180} fontSize="9" fill={fill} textAnchor="middle" fontFamily="JetBrains Mono">
                   {n.id}
                 </text>

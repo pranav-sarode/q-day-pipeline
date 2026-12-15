@@ -22,9 +22,11 @@ export interface PhotonEvent {
   caption: string;
 }
 
-export function PhotonScene({ events, mode, height = 'h-[380px]' }: { events: PhotonEvent[]; mode: 'bb84' | 'b92'; height?: string }) {
+export function PhotonScene({ events, mode, height = 'h-[380px]', focus = null, onIndex }: { events: PhotonEvent[]; mode: 'bb84' | 'b92'; height?: string; focus?: number | null; onIndex?: (k: number) => void }) {
+  const onIndexRef = useRef(onIndex);
+  onIndexRef.current = onIndex;
   const host = useRef<HTMLDivElement>(null);
-  const api = useRef<{ set: (e: PhotonEvent[], playing: boolean) => void } | null>(null);
+  const api = useRef<{ set: (e: PhotonEvent[], playing: boolean, focus: number | null) => void } | null>(null);
   const [failed, setFailed] = useState(false);
   const [playing, setPlaying] = useState(true);
 
@@ -127,19 +129,39 @@ export function PhotonScene({ events, mode, height = 'h-[380px]' }: { events: Ph
     let clock = 0;
     const dur = (e: PhotonEvent) => (e.tapped ? 2.6 : 2.0);
 
+    let stepFocus: number | null = null;
+    let reported = -1;
     function reset() {
       idx = 0;
       t0 = clock;
+      reported = -1;
       for (const m of tiles) m.visible = false;
     }
+    function paintTile(k: number, e: PhotonEvent) {
+      const tile = tiles[k % 12];
+      tile.visible = true;
+      setColor(tile, !e.kept ? C.grey : e.error ? C.red : C.green);
+      (tile.material as THREE.MeshStandardMaterial).emissiveIntensity = e.kept ? 1.1 : 0.25;
+      tileLabels[k % 12].textContent = e.tile;
+    }
     api.current = {
-      set(e, p) {
+      set(e, p, f) {
         const changed = JSON.stringify(e.map((x) => [x.sent, x.tapped, x.outcome, x.bobAngle])) !== JSON.stringify(events.map((x) => [x.sent, x.tapped, x.outcome, x.bobAngle]));
         events = e;
         playing = p;
         eve.visible = e.some((x) => x.tapped);
         eveLabel.el.style.display = eve.visible ? '' : 'none';
         if (changed) reset();
+        if (f !== stepFocus || changed) {
+          stepFocus = f;
+          if (f !== null && f >= 0 && f < e.length) {
+            for (const m of tiles) m.visible = false;
+            for (let k = 0; k < f; k++) paintTile(k, e[k]);
+            idx = f;
+            t0 = clock;
+            reported = -1;
+          }
+        }
       },
     };
 
@@ -150,7 +172,15 @@ export function PhotonScene({ events, mode, height = 'h-[380px]' }: { events: Ph
         const mat = d.material as THREE.MeshStandardMaterial;
         mat.emissiveIntensity = Math.max(0.15, mat.emissiveIntensity - dt * 2.5);
       }
+      if (stepFocus !== null && idx > stepFocus) {
+        ph.group.visible = false;
+        return;
+      }
       const e = events.at(idx);
+      if (e && reported !== idx) {
+        reported = idx;
+        onIndexRef.current?.(idx);
+      }
       if (!e) {
         ph.group.visible = false;
         if (events.length && clock - t0 > 1.5) reset();
@@ -195,11 +225,7 @@ export function PhotonScene({ events, mode, height = 'h-[380px]' }: { events: Ph
         const d = dets[e.outcome];
         setColor(d, e.outcome === 0 ? C.cyan : C.violet);
         (d.material as THREE.MeshStandardMaterial).emissiveIntensity = 2.4;
-        const tile = tiles[idx % 12];
-        tile.visible = true;
-        setColor(tile, !e.kept ? C.grey : e.error ? C.red : C.green);
-        (tile.material as THREE.MeshStandardMaterial).emissiveIntensity = e.kept ? 1.1 : 0.25;
-        tileLabels[idx % 12].textContent = e.tile;
+        paintTile(idx, e);
         idx++;
         t0 = clock;
         if (idx % 12 === 0 && idx < events.length) for (const m of tiles) m.visible = false;
@@ -216,8 +242,8 @@ export function PhotonScene({ events, mode, height = 'h-[380px]' }: { events: Ph
   }, [mode]);
 
   useEffect(() => {
-    api.current?.set(events, playing);
-  }, [events, playing]);
+    api.current?.set(events, playing, focus);
+  }, [events, playing, focus]);
 
   if (failed) return <p className="rounded-xl border border-line bg-ink/60 p-4 text-sm text-text-2">3D is off on this device (no WebGL). The table below shows the same photons.</p>;
   return (

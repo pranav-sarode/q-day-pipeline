@@ -23,8 +23,9 @@ function hopColour(r: HopRun) {
   return r.qber < 0.05 ? 0x5ee3a1 : r.qber <= limit ? 0xf5c26b : 0xff6b6b;
 }
 
-export function Twin3D({ net, runs, branch }: { net: NetState; runs: HopRun[]; branch: HopRun }) {
+export function Twin3D({ net, runs, branch, pump = 'OK' }: { net: NetState; runs: HopRun[]; branch: HopRun; pump?: 'OK' | 'WARNING' | 'FAULT' }) {
   const host = useRef<HTMLDivElement>(null);
+  const n4 = useRef<{ roof: THREE.MeshStandardMaterial; base: number; tag: HTMLDivElement } | null>(null);
   const api = useRef<{ update: (net: NetState, runs: HopRun[], branch: HopRun) => void } | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -129,6 +130,7 @@ export function Twin3D({ net, runs, branch }: { net: NetState; runs: HopRun[]; b
       const roof = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 3.2), new THREE.MeshStandardMaterial({ color: colour, emissive: colour, emissiveIntensity: 0.22, roughness: 0.5 }));
       roof.position.set(p.x, h - 0.4, p.z - 4);
       scene.add(roof);
+      if (n.id === 'N4') n4.current = { roof: roof.material as THREE.MeshStandardMaterial, base: colour, tag: label('', new THREE.Vector3(p.x, h + 3.1, p.z - 4), 'pointer-events-none whitespace-nowrap rounded font-mono text-[10px] font-bold text-ink') };
       if (n.kind !== 'trusted') {
         for (const dx of [-2.6, 2.6]) {
           const tank = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 2.4, 20), new THREE.MeshStandardMaterial({ color: 0xd9dce2, roughness: 0.35, metalness: 0.6 }));
@@ -300,6 +302,18 @@ export function Twin3D({ net, runs, branch }: { net: NetState; runs: HopRun[]; b
     // The scene is built once; later changes go through update().
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const m = n4.current;
+    if (!m) return;
+    const c = pump === 'FAULT' ? 0xff6b6b : pump === 'WARNING' ? 0xf5c26b : m.base;
+    m.roof.color.setHex(c);
+    m.roof.emissive.setHex(c);
+    m.roof.emissiveIntensity = pump === 'OK' ? 0.22 : 0.9;
+    m.tag.textContent = pump === 'OK' ? '' : `PUMP ${pump}`;
+    m.tag.style.background = pump === 'OK' ? 'transparent' : pump === 'FAULT' ? '#FF6B6B' : '#F5C26B';
+    m.tag.style.padding = pump === 'OK' ? '0' : '2px 6px';
+  }, [pump]);
 
   useEffect(() => {
     api.current?.update(net, runs, branch);

@@ -48,6 +48,8 @@ export function BB84Lab() {
   const [bias, setBias] = useState(0.8);
   const [perBasis, setPerBasis] = useState(true);
   const [shown, setShown] = useState(12);
+  const [stepI, setStepI] = useState<number | null>(null);
+  const [active, setActive] = useState<number | null>(null);
 
   const cfg = { ...BB84_DEFAULTS, n, seed, channel: { noise, drift }, eve: { fraction: eve, strategy }, source, bias, perBasis };
   const r = useMemo(() => runBB84(cfg), [n, seed, noise, drift, eve, strategy, source, bias, perBasis]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -55,6 +57,7 @@ export function BB84Lab() {
 
   function moment(kind: 'clean' | 'eve' | 'biased' | 'predict') {
     setShown(12);
+    setStepI(null);
     if (kind === 'clean') {
       setNoise(0); setDrift(0); setEve(0); setStrategy('random'); setSource('fair');
     } else if (kind === 'eve') {
@@ -67,9 +70,10 @@ export function BB84Lab() {
   }
 
   const rows = r.photons.slice(0, shown);
+  const winStart = Math.max(0, shown - 12);
   const events = useMemo<PhotonEvent[]>(
     () =>
-      r.photons.slice(0, 12).map((p) => ({
+      r.photons.slice(winStart, shown).map((p) => ({
         i: p.i,
         sent: p.sent,
         tapped: p.tapped,
@@ -82,7 +86,7 @@ export function BB84Lab() {
         tile: p.sifted ? String(p.bBit) : '',
         caption: `photon ${p.i + 1}: Alice bit ${p.aBit}, basis ${BASIS_SYMBOL[p.aBasis]}, sends ${polSymbol(p.sent)} → Bob basis ${BASIS_SYMBOL[p.bBasis]}`,
       })),
-    [r],
+    [r, winStart, shown],
   );
   return (
     <Panel id="lab-bb84" kicker="Lab 01 · hop H1, Barmer to installation A · BB84" title="BB84: bits, bases, photons, sifting, key">
@@ -119,7 +123,20 @@ export function BB84Lab() {
       )}
 
       <div className="mt-6">
-        <PhotonScene events={events} mode="bb84" />
+        <PhotonScene events={events} mode="bb84" focus={stepI === null ? null : stepI - winStart} onIndex={(k) => setActive(winStart + k)} />
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Btn tone="violet" onClick={() => { const next = Math.min(r.photons.length, shown + 1); setShown(next); setStepI(next - 1); }}>
+            Step: next photon
+          </Btn>
+          {stepI !== null && (
+            <Btn tone="plain" onClick={() => setStepI(null)}>
+              Auto-play
+            </Btn>
+          )}
+          <p className="text-xs text-text-3">
+            {stepI === null ? 'Playing the photons in the table on a loop; the row in flight is highlighted.' : `Step mode: photon ${stepI + 1} only, highlighted in the table. Step again for the next, or Auto-play to loop.`}
+          </p>
+        </div>
       </div>
       <div className="mt-6 overflow-x-auto rounded-xl border border-line">
         <table className="w-full min-w-[720px] text-left text-sm">
@@ -134,8 +151,8 @@ export function BB84Lab() {
           </thead>
           <tbody className="font-mono">
             {rows.map((p) => (
-              <tr key={p.i} className="border-t border-line/70">
-                <td className="px-3 py-1.5 text-text-3">{p.i + 1}</td>
+              <tr key={p.i} className={`border-t border-line/70 transition-colors duration-300 ${p.i === active ? (p.sifted && p.error ? 'bg-break/25' : 'bg-quantum/20') : ''}`}>
+                <td className="px-3 py-1.5 text-text-3">{p.i === active ? '▶ ' : ''}{p.i + 1}</td>
                 <td className="px-3 py-1.5 text-alice">{p.aBit}</td>
                 <td className="px-3 py-1.5 text-alice">{BASIS_SYMBOL[p.aBasis]}</td>
                 <td className="px-3 py-1.5 text-lg leading-none text-alice" title={`${p.sent}°`}>
@@ -152,13 +169,10 @@ export function BB84Lab() {
         </table>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Btn tone="plain" onClick={() => setShown(Math.min(r.photons.length, shown + 1))}>
-          Step: next photon
-        </Btn>
-        <Btn tone="plain" onClick={() => setShown(Math.min(r.photons.length, shown + 12))}>
+        <Btn tone="plain" onClick={() => { setShown(Math.min(r.photons.length, shown + 12)); setStepI(null); }}>
           Show 12 more
         </Btn>
-        <Btn tone="plain" onClick={() => setShown(12)}>
+        <Btn tone="plain" onClick={() => { setShown(12); setStepI(null); }}>
           Back to 12
         </Btn>
         <Btn

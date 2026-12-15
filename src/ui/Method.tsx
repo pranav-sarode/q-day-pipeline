@@ -128,13 +128,18 @@ export function Method() {
             <li>Depolarising noise p gives QBER p/2; drift d gives sin² d.</li>
             <li>Eve: intercept-resend. Abort: BB84 above 11%, B92 above 5%, E91 when S ≤ 2.5.</li>
             <li>Error correction ideal; asymptotic key fraction; Toeplitz privacy amplification.</li>
-            <li>Classical channel authenticated; trusted nodes trusted except in the drill.</li>
+            <li>Classical channel assumed authenticated; trusted nodes trusted except in the drill.</li>
+            <li>Viramgam hydraulic readings in the console are real test-rig data (UCI dataset, Helwig et al. 2015) replayed one reading per second; the status is the dataset&apos;s own cooler label. Not live pipeline data.</li>
+            <li>Device identity is not modelled yet: checking that each node is the genuine hardware (for example with a quantum physical unclonable function, QPUF) is our next step.</li>
             <li>Pipeline physics and node distances illustrative; no operator involvement.</li>
           </ul>
         </div>
         <div>
           <p className="hud text-text-3">Public facts we used</p>
           <ul className="mt-2 space-y-1.5 text-sm text-text-2">
+            <li>
+              <a className="text-cyan underline-offset-2 hover:underline" href="https://doi.org/10.24432/C5CW21" target="_blank" rel="noreferrer">Viramgam hydraulic readings: real test-rig data, UCI "Condition monitoring of hydraulic systems" (Helwig, Pignanelli &amp; Schütze 2015), replayed</a>
+            </li>
             <li>
               <a className="text-cyan underline-offset-2 hover:underline" href="https://cairnindia.com/?p=487" target="_blank" rel="noreferrer">Mangala pipeline, about 705 km, continuously heated (Cairn)</a>
             </li>
