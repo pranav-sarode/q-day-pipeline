@@ -320,7 +320,7 @@ export function Twin3D({ net, runs, branch }: { net: NetState; runs: HopRun[]; b
         <div ref={host} className="relative mt-4 h-[440px] overflow-hidden rounded-xl border border-line bg-ink sm:h-[520px]" aria-label="3D view of the pipeline network. The 2D twin below has the same information and the controls." role="img" />
       )}
       <p className="mt-3 text-xs text-text-3">
-        Orange: the heated pipe. Lines above it: each span&apos;s fibre, coloured by QBER (green, amber, red). Dots: photons (cyan BB84, violet E91 pairs leaving the sealed hut,
+        Silver: the heated pipe, drawn above the ground for clarity. Lines above it: each span&apos;s fibre, coloured by QBER (green, amber, red). Dots: photons (cyan BB84, violet E91 pairs leaving the sealed hut,
         amber B92 on the branch). Green columns: key pools. Use the controls in the 2D twin below to tap a span, hack a node or bias the QRNG; this view follows.
       </p>
     </section>
