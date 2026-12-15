@@ -155,7 +155,7 @@ const TIPS: Record<string, string[]> = {
   trench: ['Clamp a tap on the fibre: photons after it turn red.', 'Forge “heating off” to see the crude set.', 'Drag to orbit, scroll to zoom.'],
   console: ['Switch to Legacy and forge “heating off”: it gets through.', 'Switch back to Hybrid and forge again: rejected.', 'Jump the rig to FAULT and send the sealed “reduce pressure”.'],
   'lab-bb84': ['Press “Step: next photon” and follow the highlighted row.', 'Try “Eve taps every photon”: QBER jumps to about 25%.', 'The biased-QRNG moment hides Eve from the pooled QBER.'],
-  play: ['Measure ten photons for the first badge.', 'Call abort or accept five times correctly.', 'Be Eve: try four attacks, then try the biased QRNG with the per-basis check off.'],
+  play: ['Be Bob: measure 10 photons, then tick the rows to keep before the clock runs.', 'Spot the spy: noise can look like Eve. Can you tell?', 'Be Eve: try the biased QRNG with the per-basis check off.'],
   'lab-eve': ['Run the study: 100 seeded runs per point.', 'Each bar splits errors into Eve and noise.', 'Export the CSV for your own plots.'],
   'lab-drift': ['The temperatures are real Barmer weather.', 'Hot afternoons twist the polarisation and raise QBER.', 'Add Eve to see her step on top of the daily cycle.'],
   'lab-b92': ['B92 uses two states: one in four photons gives a conclusive click.', 'Compare its abort line (5%) with BB84 (11%).', 'Eve pushes the conclusive rate up and the errors with it.'],

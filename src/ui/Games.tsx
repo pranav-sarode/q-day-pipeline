@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { BB84_DEFAULTS, runBB84 } from '../engine/qkd';
 import { Btn, Panel, Toggle, download, pct, polSymbol } from './kit';
+import { BeBobGame, HumanRngGame, SpotSpyGame } from './Games2';
 
 type Bit = 0 | 1;
 type LogRow = { t: string; game: string; detail: string; result: string };
@@ -130,7 +131,7 @@ function AbortGame({ onLog, onCorrect }: { onLog: (r: LogRow) => void; onCorrect
   const right = choice !== null && (choice === 'abort') === truthAbort;
   return (
     <div className="rounded-2xl border border-line bg-ink/50 p-5">
-      <p className="hud text-amber">Game 2 · decide</p>
+      <p className="hud text-amber">Game 4 · decide</p>
       <h3 className="mt-1 font-display text-3xl tracking-tight">Abort or accept?</h3>
       <p className="mt-1 text-sm text-text-2">A run just finished on span H1. This is what Alice and Bob see after comparing a public sample. Would you use this key for SCADA commands?</p>
       <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_auto]">
@@ -200,7 +201,7 @@ function EveGame({ onLog, onTried, onHeist }: { onLog: (r: LogRow) => void; onTr
   const Y = (v: number) => H - 20 - v * (H - 30);
   return (
     <div className="rounded-2xl border border-eve/40 bg-eve/5 p-5">
-      <p className="hud text-eve">Game 3 · attack</p>
+      <p className="hud text-eve">Game 5 · attack</p>
       <h3 className="mt-1 font-display text-3xl tracking-tight">Be Eve</h3>
       <p className="mt-1 text-sm text-text-2">
         Your goal: hold more than half of the key without pushing the QBER over 11%. Choose how many photons to intercept, then attack.
@@ -270,20 +271,30 @@ export function PlayLab() {
   const [correct, setCorrect] = useState(0);
   const [tried, setTried] = useState<Set<number>>(new Set());
   const [heist, setHeist] = useState(false);
+  const [sifter, setSifter] = useState(false);
+  const [spotted, setSpotted] = useState(0);
+  const [humanDone, setHumanDone] = useState(false);
   const add = (r: LogRow) => setLog((l) => [r, ...l]);
   const measured = log.filter((l) => l.game === 'measure').length;
   return (
-    <Panel id="play" kicker="Play · three BB84 games · learn, decide, attack" title="Try to be Eve. You can’t steal the key without getting caught." tone="text-eve">
-      <div className="grid gap-2 sm:grid-cols-4">
+    <Panel id="play" kicker="Play · six games · learn, detect, attack, test" title="Try to be Eve. You can’t steal the key without getting caught." tone="text-eve">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         <Badge on={measured >= 10} label="Measurer" hint="10 photons measured" />
+        <Badge on={sifter} label="Sifter" hint="a perfect sift as Bob" />
+        <Badge on={spotted >= 3} label="Spy-spotter" hint="3 spies spotted" />
         <Badge on={correct >= 5} label="Spy-catcher" hint="5 right abort/accept calls" />
         <Badge on={tried.size >= 4} label="Failed Eve" hint="4 different attacks tried" />
         <Badge on={heist} label="Found the heist" hint="win with a biased QRNG" />
+        <Badge on={humanDone} label="Out-randomed" hint="you against the QRNG" />
       </div>
-      <div className="mt-6 grid gap-6">
+      <p className="mt-3 text-xs text-text-3">Learn (1, 2), detect (3, 4), attack (5), then test your own randomness (6). Every badge you earn is logged for the CSV below.</p>
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6">
         <MeasureGame onLog={add} />
+        <BeBobGame onLog={add} onSifter={() => setSifter(true)} />
+        <SpotSpyGame onLog={add} onSpotted={() => setSpotted((x) => x + 1)} />
         <AbortGame onLog={add} onCorrect={() => setCorrect((c) => c + 1)} />
         <EveGame onLog={add} onTried={(f) => setTried((s) => new Set(s).add(f))} onHeist={() => setHeist(true)} />
+        <HumanRngGame onLog={add} onBeaten={() => setHumanDone(true)} />
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Btn

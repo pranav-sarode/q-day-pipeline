@@ -20,7 +20,7 @@ const PAGES = [
   { id: 'trench', label: 'Trench', blurb: 'A cutaway of the buried line: pipe, heat tube, the fibre that carries the keys.' },
   { id: 'console', label: 'Console', blurb: 'Send sealed commands to the line; tamper with, replay and forge them.' },
   { id: 'lab-bb84', label: 'BB84', blurb: 'Photon by photon: bases, sifting, errors and the key.' },
-  { id: 'play', label: 'Play', blurb: 'Three BB84 games: measure a photon, call abort or accept, and try to be Eve.' },
+  { id: 'play', label: 'Play', blurb: 'Six games: measure a photon, be Bob, spot the spy, abort or accept, be Eve, beat the QRNG.' },
   { id: 'lab-eve', label: 'Eve & QBER', blurb: 'Noise against eavesdropping, 100 seeded runs per point.' },
   { id: 'lab-drift', label: 'Desert drift', blurb: 'Real Barmer temperatures drive polarisation drift.' },
   { id: 'lab-b92', label: 'B92', blurb: 'Two states on the branch line and conclusive clicks.' },
@@ -119,7 +119,7 @@ export default function App() {
                 href={`#${p.id}`}
                 title={p.label}
                 aria-current={page === p.id ? 'page' : undefined}
-                className={`hud flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 transition-all duration-300 ${page === p.id ? 'bg-quantum/15 text-text ring-1 ring-quantum/50 shadow-[0_0_20px_-6px_rgb(139_124_255/0.9)]' : 'text-text-3 hover:bg-elevated/60 hover:text-text'}`}
+                className={`hud relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 transition-all duration-300 ${page === p.id ? 'bg-quantum/15 text-text ring-1 ring-quantum/50 shadow-[0_0_20px_-6px_rgb(139_124_255/0.9)]' : 'text-text-3 hover:bg-elevated/60 hover:text-text'}`}
               >
                 {(() => {
                   const I = ICONS[p.id];
