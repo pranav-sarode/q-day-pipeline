@@ -103,7 +103,7 @@ export function Journey({ pump }: { pump: 'OK' | 'WARNING' | 'FAULT' }) {
   ];
 
   return (
-    <Panel id="journey" kicker="The journey · five steps · about two minutes" title="Break the pipeline on Q-Day. Then defend it." tone="text-amber" aside={<SimBadge />}>
+    <Panel id="journey" kicker="The journey · five steps · about two minutes" title="Break the pipeline on Q-Day. Then defend it." tone="text-amber">
       <div className="sticky top-16 z-10 rounded-xl border border-line bg-ink/90 p-4 backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="hud text-text-3">Zone 3 of the heated line · live</p>
