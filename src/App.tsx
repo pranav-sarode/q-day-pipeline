@@ -15,7 +15,7 @@ import { type Identity, QpufLab } from './ui/Qpuf';
 
 const PAGES = [
   { id: 'home', label: 'Overview', blurb: 'The problem, the four layers, and where to start.' },
-  { id: 'journey', label: 'Journey', blurb: 'Break the pipeline on Q-Day, then defend it: five steps, about two minutes.' },
+  { id: 'journey', label: 'Journey', blurb: 'Break the pipeline on Q-Day, then defend it: six steps, about two minutes.' },
   { id: 'twin', label: 'Twin', blurb: 'The whole line in 3D and 2D: tap a span, hack a node, watch the keys.' },
   { id: 'trench', label: 'Trench', blurb: 'A cutaway of the buried line: pipe, heat tube, the fibre that carries the keys.' },
   { id: 'console', label: 'Console', blurb: 'Send sealed commands to the line; tamper with, replay and forge them.' },

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BB84_DEFAULTS, runBB84 } from '../engine/qkd';
 import { COMMANDS, commandKey, mlKemSession, open, seal } from '../engine/scada';
+import { QPUF } from '../engine/qpuf';
 import { Btn, Panel, SimBadge, pct } from './kit';
 
 type Line = { t: string; ok: boolean; text: string };
@@ -17,6 +18,7 @@ export function Journey({ pump }: { pump: 'OK' | 'WARNING' | 'FAULT' }) {
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState<Line[]>([]);
   const [qber, setQber] = useState<number | null>(null);
+  const [idCheck, setIdCheck] = useState<null | { fake: number; genuine: number }>(null);
   const seq = useRef(0);
   const epoch = 7;
 
@@ -72,6 +74,14 @@ export function Journey({ pump }: { pump: 'OK' | 'WARNING' | 'FAULT' }) {
     setBusy(false);
   }
 
+  function chapterQpuf() {
+    const fake = QPUF.scores.fake[0];
+    const genuine = QPUF.scores.genuine[0];
+    setIdCheck({ fake, genuine });
+    say(true, `Fake controller at N4: its QBER is clean, but its QPUF similarity is ${fake.toFixed(3)} < ${QPUF.threshold.toFixed(3)}, so it is REJECTED and commands to N4 are blocked. The genuine controller, put back, scores ${genuine.toFixed(3)}: ACCEPTED.`);
+    setStep(6);
+  }
+
   async function chapter5() {
     setBusy(true);
     const m = mlKemSession();
@@ -79,7 +89,7 @@ export function Journey({ pump }: { pump: 'OK' | 'WARNING' | 'FAULT' }) {
     const key = await commandKey('hybrid', qkd, m.stationSecret, epoch);
     const { v, cmd } = await deliver(key, await commandKey('hybrid', qkd, m.centreSecret, epoch), 'pump-down', 'hybrid');
     say(v.ok, `Pump station N4 reports ${pump} right now (real test-rig data, replayed). Sealed "${cmd.label}" ${v.ok ? 'ACCEPTED' : 'rejected'}${pump === 'OK' ? '.' : ': pressure eased while the cooler is failing.'}`);
-    setStep(6);
+    setStep(7);
     setBusy(false);
   }
 
@@ -89,6 +99,7 @@ export function Journey({ pump }: { pump: 'OK' | 'WARNING' | 'FAULT' }) {
     setTemp(65);
     setLog([]);
     setQber(null);
+    setIdCheck(null);
     seq.current = 0;
   }
 
@@ -99,11 +110,12 @@ export function Journey({ pump }: { pump: 'OK' | 'WARNING' | 'FAULT' }) {
     { n: 2, title: 'Q-Day: break it', text: 'A quantum computer recovers the RSA/ECC session key. The attacker forges "heating zone 3: OFF". Watch what the line does.', action: chapter2, label: 'Forge "heating off"' },
     { n: 3, title: 'Defend it: hybrid keys', text: 'Reset the line and seal every command with a key that mixes a QKD key and an ML-KEM-768 secret. Forge the same command again.', action: chapter3, label: 'Switch to hybrid and forge again' },
     { n: 4, title: 'Eve taps the fibre', text: 'An eavesdropper clamps onto span H3. BB84 sees the errors; the span aborts. Does the line go dark?', action: chapter4, label: 'Tap span H3' },
-    { n: 5, title: 'A real fault at the pump', text: 'The Viramgam hydraulic unit replays real test-rig data. When it reports trouble, the twin sends a sealed command.', action: chapter5, label: 'Send sealed "reduce pressure"' },
+    { n: 5, title: 'A fake controller at N4', text: 'Someone swaps the Viramgam controller for a fake with the same firmware. It runs the protocol honestly, so QBER stays clean. Can the line tell?', action: chapterQpuf, label: 'Verify N4 with its QPUF' },
+    { n: 6, title: 'A real fault at the pump', text: 'The Viramgam hydraulic unit replays real test-rig data. When it reports trouble, the twin sends a sealed command.', action: chapter5, label: 'Send sealed "reduce pressure"' },
   ];
 
   return (
-    <Panel id="journey" kicker="The journey · five steps · about two minutes" title="Break the pipeline on Q-Day. Then defend it." tone="text-amber">
+    <Panel id="journey" kicker="The journey · six steps · about two minutes" title="Break the pipeline on Q-Day. Then defend it." tone="text-amber">
       <div className="sticky top-16 z-10 rounded-xl border border-line bg-ink/90 p-4 backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="hud text-text-3">Zone 3 of the heated line · live</p>
@@ -123,6 +135,7 @@ export function Journey({ pump }: { pump: 'OK' | 'WARNING' | 'FAULT' }) {
           <span>crude {temp.toFixed(1)} °C</span>
           <span className={heating ? 'text-pass' : 'text-break'}>heating {heating ? 'ON' : 'OFF'}</span>
           {qber !== null && <span className="text-break">span H3 QBER {pct(qber, 1)} · ABORT · ML-KEM fallback</span>}
+          {idCheck && <span className="text-pass">N4 identity: fake rejected ({idCheck.fake.toFixed(3)}), genuine verified ({idCheck.genuine.toFixed(3)})</span>}
           <span className={pump === 'OK' ? 'text-pass' : pump === 'WARNING' ? 'text-amber' : 'text-break'}>N4 pump {pump}</span>
         </div>
       </div>
@@ -151,7 +164,7 @@ export function Journey({ pump }: { pump: 'OK' | 'WARNING' | 'FAULT' }) {
         })}
       </ol>
 
-      {step === 6 && (
+      {step === 7 && (
         <div className="mt-4 rounded-xl border border-pass/50 bg-pass/10 p-4">
           <p className="font-display text-2xl tracking-tight">You broke it, defended it, and kept it running.</p>
           <p className="mt-1 text-sm text-text-2">Now take each piece apart: the twin, the console, and the BB84, E91, B92 and QRNG labs.</p>
