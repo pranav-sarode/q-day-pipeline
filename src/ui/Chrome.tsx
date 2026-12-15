@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Atom, BookOpen, Box, Dices, Eye, Fingerprint, Gamepad2, GitBranch, House, Layers, Lightbulb, Link2, Network, Route, Terminal, Thermometer, X } from 'lucide-react';
+import { Atom, BookOpen, Box, Dices, Eye, Fingerprint, Gamepad2, GitBranch, House, Layers, Lightbulb, Link2, Network, Route, Target, Terminal, Thermometer, X } from 'lucide-react';
 
 export const ICONS: Record<string, typeof House> = {
   home: House,
@@ -9,6 +9,7 @@ export const ICONS: Record<string, typeof House> = {
   console: Terminal,
   'lab-bb84': Atom,
   play: Gamepad2,
+  missions: Target,
   'lab-eve': Eye,
   'lab-drift': Thermometer,
   'lab-b92': GitBranch,
@@ -156,6 +157,7 @@ const TIPS: Record<string, string[]> = {
   console: ['Switch to Legacy and forge “heating off”: it gets through.', 'Switch back to Hybrid and forge again: rejected.', 'Jump the rig to FAULT and send the sealed “reduce pressure”.'],
   'lab-bb84': ['Press “Step: next photon” and follow the highlighted row.', 'Try “Eve taps every photon”: QBER jumps to about 25%.', 'The biased-QRNG moment hides Eve from the pooled QBER.'],
   play: ['Be Bob: measure 10 photons, then tick the rows to keep before the clock runs.', 'Spot the spy: noise can look like Eve. Can you tell?', 'Be Eve: try the biased QRNG with the per-basis check off.'],
+  missions: ['Place trusted nodes: light all 591 km with as few as you can.', 'Bell’s game: press “Use the E91 angles” to reach 2√2.', 'Campaign: clear all seven spans without losing three lives.'],
   'lab-eve': ['Run the study: 100 seeded runs per point.', 'Each bar splits errors into Eve and noise.', 'Export the CSV for your own plots.'],
   'lab-drift': ['The temperatures are real Barmer weather.', 'Hot afternoons twist the polarisation and raise QBER.', 'Add Eve to see her step on top of the daily cycle.'],
   'lab-b92': ['B92 uses two states: one in four photons gives a conclusive click.', 'Compare its abort line (5%) with BB84 (11%).', 'Eve pushes the conclusive rate up and the errors with it.'],

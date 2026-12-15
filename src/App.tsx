@@ -11,6 +11,7 @@ import { SimBadge } from './ui/kit';
 import { NistBadge, QiskitPanel } from './ui/Qiskit';
 import { Journey } from './ui/Journey';
 import { PlayLab } from './ui/Games';
+import { MissionsPage } from './ui/Missions';
 import { type Identity, QpufLab } from './ui/Qpuf';
 
 const PAGES = [
@@ -21,6 +22,7 @@ const PAGES = [
   { id: 'console', label: 'Console', blurb: 'Send sealed commands to the line; tamper with, replay and forge them.' },
   { id: 'lab-bb84', label: 'BB84', blurb: 'Photon by photon: bases, sifting, errors and the key.' },
   { id: 'play', label: 'Play', blurb: 'Six games: measure a photon, be Bob, spot the spy, abort or accept, be Eve, beat the QRNG.' },
+  { id: 'missions', label: 'Missions', blurb: 'Place the trusted nodes, be Alice, Bell’s game, noise or Eve, and the protect-the-pipeline campaign.' },
   { id: 'lab-eve', label: 'Eve & QBER', blurb: 'Noise against eavesdropping, 100 seeded runs per point.' },
   { id: 'lab-drift', label: 'Desert drift', blurb: 'Real Barmer temperatures drive polarisation drift.' },
   { id: 'lab-b92', label: 'B92', blurb: 'Two states on the branch line and conclusive clicks.' },
@@ -257,6 +259,9 @@ export default function App() {
           </div>
           <div className={show('play')}>
             <PlayLab />
+          </div>
+          <div className={show('missions')}>
+            <MissionsPage />
           </div>
           <div className={show('lab-eve')}>
             <StudyLab />
