@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BASIS_ANGLE,
   BASIS_SYMBOL,
   BB84_DEFAULTS,
   B92_DEFAULTS,
@@ -16,6 +17,11 @@ import {
 import { QRNG_DEFAULTS, type QrngSource, generateBits, minEntropy, ones, parseBits, runChecks, toeplitzExtract, vonNeumann } from '../engine/qrng';
 import { STUDY_DEFAULTS, type PointSummary, type StudyRow, runPoint, summarise, toCsv } from '../engine/study';
 import { Assumptions, Btn, NumberField, Note, Panel, Questions, Select, Slider, Stats, Toggle, Verdict, download, pct, polSymbol, qberTone } from './kit';
+import { PhotonScene, type PhotonEvent } from '../three/PhotonScene';
+import { E91Scene, type PairEvent } from '../three/E91Scene';
+import { QrngScene } from '../three/QrngScene';
+import { StudyScene } from '../three/StudyScene';
+import { theoryBB84 as theoryCell } from '../engine/qkd';
 
 const N_OPTIONS = [1000, 2000, 10000].map((v) => ({ value: v, label: v.toLocaleString('en') + ' photons' }));
 const SOURCES: { value: BasisSource; label: string }[] = [
@@ -61,6 +67,23 @@ export function BB84Lab() {
   }
 
   const rows = r.photons.slice(0, shown);
+  const events = useMemo<PhotonEvent[]>(
+    () =>
+      r.photons.slice(0, 12).map((p) => ({
+        i: p.i,
+        sent: p.sent,
+        tapped: p.tapped,
+        eveAngle: p.tapped && p.eBasis !== -1 ? BASIS_ANGLE[p.eBasis] : null,
+        resent: p.tapped && p.eBasis !== -1 && p.eBit !== -1 ? BASIS_ANGLE[p.eBasis] + 90 * p.eBit : null,
+        bobAngle: BASIS_ANGLE[p.bBasis],
+        outcome: p.bBit,
+        kept: p.sifted,
+        error: p.error,
+        tile: p.sifted ? String(p.bBit) : '',
+        caption: `photon ${p.i + 1}: Alice bit ${p.aBit}, basis ${BASIS_SYMBOL[p.aBasis]}, sends ${polSymbol(p.sent)} → Bob basis ${BASIS_SYMBOL[p.bBasis]}`,
+      })),
+    [r],
+  );
   return (
     <Panel id="lab-bb84" kicker="Lab 01 · hop H1, Barmer to installation A · BB84" title="BB84: bits, bases, photons, sifting, key">
       <div className="flex flex-wrap gap-2">
@@ -95,6 +118,9 @@ export function BB84Lab() {
         </div>
       )}
 
+      <div className="mt-6">
+        <PhotonScene events={events} mode="bb84" />
+      </div>
       <div className="mt-6 overflow-x-auto rounded-xl border border-line">
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead className="bg-elevated/60 text-[11px] text-text-3">
@@ -305,6 +331,10 @@ export function StudyLab() {
           </>
         )}
       </div>
+      <StudyScene
+        measured={summary.length > 0}
+        cells={summary.length ? summary.map((x) => ({ noise: x.noise, eve: x.eve, qber: x.mean })) : STUDY_DEFAULTS.eves.flatMap((f) => STUDY_DEFAULTS.noises.map((p) => ({ noise: p, eve: f, qber: theoryCell(f, p) })))}
+      />
       {summary.length > 0 && <StudyChart summary={summary} />}
       {summary.length > 0 && (
         <div className="mt-4 overflow-x-auto rounded-xl border border-line">
@@ -406,6 +436,23 @@ export function B92Lab() {
   const [eve, setEve] = useState(0);
   const r = useMemo(() => runB92({ ...B92_DEFAULTS, n, seed, channel: { noise, drift: 0 }, eveFraction: eve }), [n, seed, noise, eve]);
   const bb = useMemo(() => runBB84({ ...BB84_DEFAULTS, n, seed, channel: { noise, drift: 0 }, eve: { fraction: eve, strategy: 'random' } }, false), [n, seed, noise, eve]);
+  const b92Events = useMemo<PhotonEvent[]>(
+    () =>
+      r.records.slice(0, 12).map((p) => ({
+        i: p.i,
+        sent: p.sent,
+        tapped: p.tapped,
+        eveAngle: null,
+        resent: null,
+        bobAngle: BASIS_ANGLE[p.bBasis],
+        outcome: p.outcome,
+        kept: p.conclusive,
+        error: p.error,
+        tile: p.conclusive ? String(p.bBit) : '',
+        caption: `photon ${p.i + 1}: bit ${p.aBit} sent as ${polSymbol(p.sent)} → Bob basis ${BASIS_SYMBOL[p.bBasis]}`,
+      })),
+    [r],
+  );
   return (
     <Panel id="lab-b92" kicker="Lab 03 · branch line at Viramgam · B92" title="B92: two states, and a cheaper sender" tone="text-amber">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -418,6 +465,9 @@ export function B92Lab() {
         Alice sends bit 0 as {polSymbol(0)} (horizontal) and bit 1 as {polSymbol(45)} (diagonal), never anything else. Bob measures in a random basis and keeps a result only when it rules one state out:
         {' '}{polSymbol(90)} in the rectilinear basis is impossible for {polSymbol(0)}, so the bit was 1; {polSymbol(135)} in the diagonal basis is impossible for {polSymbol(45)}, so the bit was 0.
       </Note>
+      <div className="mt-4">
+        <PhotonScene events={b92Events} mode="b92" height="h-[340px]" />
+      </div>
       <div className="mt-4 overflow-x-auto rounded-xl border border-line">
         <table className="w-full min-w-[560px] text-left text-sm">
           <thead className="bg-elevated/60 text-[11px] text-text-3">
@@ -500,6 +550,7 @@ export function E91Lab() {
   const [eve, setEve] = useState(0);
   const r = useMemo(() => runE91({ ...E91_DEFAULTS, n, seed, channel: { noise, drift: 0 }, eveFraction: eve }), [n, seed, noise, eve]);
   const ideal = (a: number, b: number) => Math.cos((2 * (a - b) * Math.PI) / 180);
+  const pairEvents = useMemo<PairEvent[]>(() => r.records.slice(0, 10).map((x) => ({ a: x.a, b: x.b, aOut: x.aOut, bOut: x.bOut, tapped: x.tapped, use: x.use })), [r]);
   const sx = (v: number) => `${Math.max(0, Math.min(100, (v / 3) * 100))}%`;
   return (
     <Panel id="lab-e91" kicker="Lab 04 · hop H2, the unmanned desert span · E91" title="E91: entangled pairs, and Bell's test as the alarm" tone="text-quantum">
@@ -515,6 +566,9 @@ export function E91Lab() {
         and resent, can never exceed 2.
       </Note>
       <div className="mt-5">
+        <E91Scene events={pairEvents} S={r.S} alarm={r.alarm} />
+      </div>
+      <div className="mt-8">
         <div className="relative h-10 rounded-lg border border-line bg-ink">
           <div className="absolute inset-y-0 left-0 rounded-l-lg" style={{ width: sx(Math.max(0, r.S)), background: r.alarm ? '#FF6B6B88' : '#8B7CFF99' }} />
           {[
@@ -655,6 +709,9 @@ export function QrngLab() {
         )}
       </div>
       <Note>{label}</Note>
+      <div className="mt-4">
+        <QrngScene bits={bits} label={`${({ beamsplitter: 'beam splitter (simulated)', csprng: 'browser CSPRNG', lcg: 'clock-seeded LCG', sticky: 'sticky detector', file: 'your file' } as Record<string, string>)[source] ?? source}${source === 'beamsplitter' ? `, chance of a 1 = ${pct(reflect, 0)}` : ''}${extract !== 'none' ? `, after ${extract === 'vn' ? 'von Neumann' : 'Toeplitz'}` : ''}`} />
+      </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-[auto_1fr]">
         <div className="grid w-fit grid-cols-[repeat(32,8px)] gap-px rounded-lg border border-line bg-line p-px" aria-label="The first 512 bits, filled squares are ones">
           {Array.from(bits.subarray(0, 512)).map((b, i) => (

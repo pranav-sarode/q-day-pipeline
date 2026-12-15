@@ -5,10 +5,12 @@ import { DriftLab } from './ui/DriftLab';
 import { type NetState, TwinMap } from './ui/Map';
 import { Method } from './ui/Method';
 import { Twin3D } from './ui/Twin3D';
+import { TrenchScene } from './three/TrenchScene';
 import { SimBadge } from './ui/kit';
 
 const NAV = [
   ['#twin3d', '3D twin'],
+  ['#trench', 'Trench'],
   ['#twin', 'Twin map'],
   ['#console', 'Console'],
   ['#lab-bb84', 'BB84'],
@@ -82,6 +84,7 @@ export default function App() {
 
         <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
           <Twin3D net={net} runs={runs} branch={branch} />
+          <TrenchScene />
           <TwinMap net={net} setNet={setNet} runs={runs} branch={branch} />
           <ScadaConsole keys={keys} mode={mode} setMode={setMode} epoch={epoch} setEpoch={setEpoch} net={net} />
           <BB84Lab />
